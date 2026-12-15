@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbw08ILWDTySt2m81kn0TdyEPxaZWhLnAm_ZYUDQ3YEISaDlZ9pnp_Ng3zu4z48OyW4Qhw/exec";
+const API_URL = "https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFurVPV8a1O8Dz9wdGkMHjHb6R_MHd8GoZ5BaRc9Q6pi9OiGpF_ULiFC2sPPMSkJG_n_dTx1X7OL6-ieNWHawS5_eX_Op5Cp21USluWiovYVW788ZdFD2lV7VOl9PnS1_m-HRYHXsiJre9EF456Vp5I5c4dl-7bDNkmPzuv7k17kpVeDiuaNRx7P1bGKhOWP7CUcMAFltj51YMNpEmXnCZUAia9MFZ_wvUJLtvCWchj5hrY1LSAK0HhMqCNSswDH3-ndKp-RYuzQNY0SSbPQeNF65I7cq1Q&lib=MAjtpQ4S2NwwnZMjPcd2EjrKzokOQEsBy";
 
 function escapeHtml(text) {
   return String(text || "")
