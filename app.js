@@ -1,49 +1,19 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbx_VUiLbl2W2DOEwJgUCPK_FLGL1l6tDU5O5RvxPRgdpaZZrY8kYZ74cBAlv6M31WZFAg/exec";
 
-const totalStarsEl =
-  document.getElementById("total-stars") ||
-  document.getElementById("star-count") ||
-  document.querySelector(".star-count");
+const starCounterEl = document.getElementById("star-counter");
+const jarInfoEl = document.getElementById("jar-info");
+const statusMessageEl = document.getElementById("status-message");
+const wishListEl = document.getElementById("wish-list");
+const musicToggleBtn = document.getElementById("music-toggle-btn");
+const refreshBtn = document.getElementById("refresh-btn");
+const bgmAudio = document.getElementById("bgm-audio") || new Audio("./bgm.mp3");
 
-const wishesListEl =
-  document.getElementById("wishes-list") ||
-  document.getElementById("wishes") ||
-  document.querySelector(".wishes-grid") ||
-  document.querySelector(".wish-list");
-
-const refreshBtn =
-  document.getElementById("refresh-btn") ||
-  document.getElementById("refresh") ||
-  document.querySelector("[data-refresh]");
-
-const bgmBtn =
-  document.getElementById("bgm-btn") ||
-  document.getElementById("music-btn") ||
-  document.getElementById("toggle-music") ||
-  Array.from(document.querySelectorAll("button")).find((btn) =>
-    btn.textContent.includes("เปิดเพลง") || btn.textContent.includes("ปิดเพลง")
-  );
-
-const bgmStatusEl =
-  document.getElementById("bgm-status") ||
-  document.getElementById("music-status") ||
-  document.getElementById("audio-status");
-
-const bgmAudio =
-  document.getElementById("bgm-audio") ||
-  document.getElementById("bgm") ||
-  document.querySelector("audio") ||
-  (() => {
-    const audio = new Audio("./bgm.mp3");
-    audio.loop = true;
-    audio.preload = "auto";
-    return audio;
-  })();
-
-if (!bgmAudio.src || bgmAudio.getAttribute("src") === "") {
-  bgmAudio.src = "./bgm.mp3";
+if (bgmAudio) {
+  if (!bgmAudio.getAttribute("src")) {
+    bgmAudio.src = "./bgm.mp3";
+  }
+  bgmAudio.loop = true;
 }
-bgmAudio.loop = true;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -83,7 +53,7 @@ function getSenderName(item) {
   );
 }
 
-function renderWishes(data) {
+function renderDashboard(data) {
   const wishes = Array.isArray(data.wishes)
     ? data.wishes
     : Array.isArray(data.data)
@@ -97,18 +67,29 @@ function renderWishes(data) {
       ? data.totalWishes
       : wishes.length;
 
-  if (totalStarsEl) {
-    totalStarsEl.textContent = `ดวงดาวทั้งหมด ${starCount} ดวง`;
+  if (starCounterEl) {
+    starCounterEl.textContent = `ดวงดาวทั้งหมด ${starCount} ดวง`;
   }
 
-  if (!wishesListEl) return;
+  if (jarInfoEl) {
+    const jarCount =
+      typeof data.jarStarCount === "number" ? data.jarStarCount : 0;
+    const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 600;
+    jarInfoEl.textContent = `โควตาขวดโหล: ${jarCount} / ${jarQuota} ดวง`;
+  }
+
+  if (statusMessageEl) {
+    statusMessageEl.textContent = "";
+  }
+
+  if (!wishListEl) return;
 
   if (wishes.length === 0) {
-    wishesListEl.innerHTML = `<div class="wish-card empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
+    wishListEl.innerHTML = `<div class="wish-card empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
     return;
   }
 
-  wishesListEl.innerHTML = wishes
+  wishListEl.innerHTML = wishes
     .map((item) => {
       const sender = escapeHtml(getSenderName(item));
       const wishText = escapeHtml(getWishText(item)).replaceAll("\n", "<br>");
@@ -132,15 +113,11 @@ function renderWishes(data) {
 }
 
 async function loadWishes() {
-  if (!API_URL || API_URL.includes("วางลิงก์_EXEC_ของตัวเองตรงนี้")) {
-    if (wishesListEl) {
-      wishesListEl.innerHTML = `<div class="wish-card error-card">ยังไม่ได้ใส่ลิงก์ Web App (/exec) ในไฟล์ app.js</div>`;
-    }
-    return;
+  if (starCounterEl) {
+    starCounterEl.textContent = "กำลังโหลดจำนวนดาว...";
   }
-
-  if (wishesListEl) {
-    wishesListEl.innerHTML = `<div class="wish-card loading-card">กำลังพับดาวและดึงคำอวยพร... ✨</div>`;
+  if (statusMessageEl) {
+    statusMessageEl.textContent = "กำลังดึงคำอวยพรล่าสุด...";
   }
 
   try {
@@ -152,46 +129,40 @@ async function loadWishes() {
     if (data && data.ok === false) {
       throw new Error(data.error || "API returned ok: false");
     }
-    renderWishes(data);
+    renderDashboard(data);
   } catch (err) {
     console.error("Fetch error:", err);
-    if (totalStarsEl) {
-      totalStarsEl.textContent = "ดวงดาวทั้งหมด 0 ดวง";
+    if (starCounterEl) {
+      starCounterEl.textContent = "ดวงดาวทั้งหมด 0 ดวง";
     }
-    if (wishesListEl) {
-      wishesListEl.innerHTML = `<div class="wish-card error-card">ดึงข้อมูลไม่สำเร็จ (${escapeHtml(err && err.message ? err.message : "Network/CORS error")})</div>`;
-    }
-  }
-}
-
-function updateBgmUi(playing, errorMsg = "") {
-  if (bgmBtn) {
-    bgmBtn.textContent = playing ? "⏸ ปิดเพลง" : "🎵 เปิดเพลง";
-  }
-  if (bgmStatusEl) {
-    if (errorMsg) {
-      bgmStatusEl.textContent = errorMsg;
-    } else {
-      bgmStatusEl.textContent = playing ? "กำลังเล่นเพลงประกอบอยู่" : "";
+    if (statusMessageEl) {
+      statusMessageEl.textContent = `ดึงข้อมูลไม่สำเร็จ (${err && err.message ? err.message : "Network/CORS error"})`;
     }
   }
 }
 
-async function toggleBgm() {
+function updateMusicButton(playing, errorText = "") {
+  if (musicToggleBtn) {
+    musicToggleBtn.textContent = playing ? "⏸ ปิดเพลง" : "🎵 เปิดเพลง";
+  }
+  if (statusMessageEl && errorText) {
+    statusMessageEl.textContent = errorText;
+  }
+}
+
+async function toggleMusic() {
+  if (!bgmAudio) return;
   try {
     if (bgmAudio.paused) {
       await bgmAudio.play();
-      updateBgmUi(true);
+      updateMusicButton(true);
     } else {
       bgmAudio.pause();
-      updateBgmUi(false);
+      updateMusicButton(false);
     }
   } catch (err) {
-    console.error("Audio play error:", err);
-    updateBgmUi(
-      false,
-      "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3 หรือกดปุ่มเปิดเพลงอีกครั้ง"
-    );
+    console.error("Audio error:", err);
+    updateMusicButton(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
   }
 }
 
@@ -199,12 +170,19 @@ if (refreshBtn) {
   refreshBtn.addEventListener("click", loadWishes);
 }
 
-if (bgmBtn) {
-  bgmBtn.addEventListener("click", toggleBgm);
+if (musicToggleBtn) {
+  musicToggleBtn.addEventListener("click", toggleMusic);
 }
 
-bgmAudio.addEventListener("play", () => updateBgmUi(true));
-bgmAudio.addEventListener("pause", () => updateBgmUi(false));
+if (bgmAudio) {
+  bgmAudio.addEventListener("play", () => updateMusicButton(true));
+  bgmAudio.addEventListener("pause", () => updateMusicButton(false));
+  bgmAudio.addEventListener("error", () => {
+    updateMusicButton(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
+  });
+}
+
+loadWishes();
 bgmAudio.addEventListener("error", () => {
   updateBgmUi(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
 });
