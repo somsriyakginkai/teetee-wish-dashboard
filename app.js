@@ -55,6 +55,11 @@ function escapeHtml(text) {
 }
 
 function getWishText(item) {
+  const parts = [];
+  if (item.shortWish) parts.push(`คำอวยพรสั้น: ${item.shortWish}`);
+  if (item.longWish) parts.push(`คำอวยพรยาว: ${item.longWish}`);
+  if (parts.length > 0) return parts.join("\n");
+
   return (
     item.wish ??
     item.message ??
@@ -68,8 +73,8 @@ function getWishText(item) {
 
 function getSenderName(item) {
   return (
-    item.name ??
     item.sender ??
+    item.name ??
     item.from ??
     item.nickname ??
     item.ชื่อ ??
@@ -88,8 +93,8 @@ function renderWishes(data) {
   const starCount =
     typeof data.starCount === "number"
       ? data.starCount
-      : typeof data.totalStars === "number"
-      ? data.totalStars
+      : typeof data.totalWishes === "number"
+      ? data.totalWishes
       : wishes.length;
 
   if (totalStarsEl) {
@@ -107,9 +112,10 @@ function renderWishes(data) {
     .map((item) => {
       const sender = escapeHtml(getSenderName(item));
       const wishText = escapeHtml(getWishText(item)).replaceAll("\n", "<br>");
-      const isShort = Boolean(item.isShort || item.shortWish || item.short);
-      const badgeHtml = isShort
-        ? `<span class="wish-badge">โควตาขวดโหล 600 ดวง</span>`
+      const isInJar = Boolean(item.isInJarQuota || item.hasShortWish);
+      const jarLabel = item.jarNumber ? ` #${escapeHtml(item.jarNumber)}` : "";
+      const badgeHtml = isInJar
+        ? `<span class="wish-badge">โควตาขวดโหล${jarLabel}</span>`
         : `<span class="wish-badge">1 ดวง</span>`;
 
       return `
