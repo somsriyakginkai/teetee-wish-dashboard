@@ -36,56 +36,6 @@ function getSenderName(item) {
   );
 }
 
-function spawnBackgroundStars() {
-  if (document.querySelector(".pastel-star-field")) return;
-
-  const starField = document.createElement("div");
-  starField.className = "pastel-star-field";
-  starField.setAttribute("aria-hidden", "true");
-
-  const starConfigs = [
-    { top: "5%", left: "6%", size: 28, rotate: -14, delay: "0s", opacity: 0.72 },
-    { top: "9%", left: "84%", size: 18, rotate: 18, delay: "0.6s", opacity: 0.58 },
-    { top: "16%", left: "22%", size: 14, rotate: 10, delay: "1.1s", opacity: 0.5 },
-    { top: "21%", left: "92%", size: 34, rotate: -22, delay: "0.4s", opacity: 0.65 },
-    { top: "29%", left: "4%", size: 16, rotate: 25, delay: "1.5s", opacity: 0.55 },
-    { top: "36%", left: "78%", size: 22, rotate: -10, delay: "0.9s", opacity: 0.65 },
-    { top: "44%", left: "14%", size: 32, rotate: 15, delay: "1.8s", opacity: 0.68 },
-    { top: "51%", left: "89%", size: 15, rotate: -18, delay: "0.3s", opacity: 0.52 },
-    { top: "59%", left: "7%", size: 24, rotate: -8, delay: "1.2s", opacity: 0.62 },
-    { top: "66%", left: "81%", size: 30, rotate: 20, delay: "0.7s", opacity: 0.66 },
-    { top: "74%", left: "18%", size: 15, rotate: -24, delay: "1.6s", opacity: 0.54 },
-    { top: "81%", left: "91%", size: 26, rotate: 12, delay: "0.2s", opacity: 0.64 },
-    { top: "88%", left: "9%", size: 36, rotate: -16, delay: "1.4s", opacity: 0.7 },
-    { top: "93%", left: "74%", size: 18, rotate: 22, delay: "0.8s", opacity: 0.58 }
-  ];
-
-  starField.innerHTML = starConfigs
-    .map(
-      (s) => `
-      <span
-        class="bg-yellow-star"
-        style="
-          top: ${s.top};
-          left: ${s.left};
-          width: ${s.size}px;
-          height: ${s.size}px;
-          --star-rotate: ${s.rotate}deg;
-          --star-opacity: ${s.opacity};
-          animation-delay: ${s.delay};
-        "
-      >
-        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2.4L14.85 8.45L21.5 9.35L16.65 14L17.85 20.6L12 17.45L6.15 20.6L7.35 14L2.5 9.35L9.15 8.45L12 2.4Z" />
-        </svg>
-      </span>
-    `
-    )
-    .join("");
-
-  document.body.prepend(starField);
-}
-
 function expandToSingleWishBoxes(wishes) {
   const boxes = [];
 
@@ -140,22 +90,18 @@ function renderDashboard(data) {
     ? data.data
     : [];
 
-  const starCount =
-    typeof data.starCount === "number"
-      ? data.starCount
-      : typeof data.totalWishes === "number"
-      ? data.totalWishes
-      : wishes.length;
+  const wishBoxes = expandToSingleWishBoxes(wishes);
+  const totalWishStars = wishBoxes.length;
 
   if (starCounterEl) {
-    starCounterEl.textContent = `ดวงดาวทั้งหมด ${starCount} ดวง`;
+    starCounterEl.textContent = `ดวงดาวคำอวยพรทั้งหมด ${totalWishStars} ดวง`;
   }
 
   if (jarInfoEl) {
     const jarCount =
-      typeof data.jarStarCount === "number" ? data.jarStarCount : starCount;
+      typeof data.jarStarCount === "number" ? data.jarStarCount : wishes.length;
     const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 600;
-    jarInfoEl.textContent = `จำนวนดาวในโหล: ${jarCount} / ${jarQuota} ดวง`;
+    jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
   }
 
   if (statusMessageEl) {
@@ -163,8 +109,6 @@ function renderDashboard(data) {
   }
 
   if (!wishListEl) return;
-
-  const wishBoxes = expandToSingleWishBoxes(wishes);
 
   if (wishBoxes.length === 0) {
     wishListEl.innerHTML = `<div class="wish-card pastel-card-0 empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
@@ -212,7 +156,7 @@ async function loadWishes() {
   } catch (err) {
     console.error("Fetch error:", err);
     if (starCounterEl) {
-      starCounterEl.textContent = "ดวงดาวทั้งหมด 0 ดวง";
+      starCounterEl.textContent = "ดวงดาวคำอวยพรทั้งหมด 0 ดวง";
     }
     if (statusMessageEl) {
       statusMessageEl.textContent = `ดึงข้อมูลไม่สำเร็จ (${err && err.message ? err.message : "Network/CORS error"})`;
@@ -261,5 +205,4 @@ if (bgmAudio) {
   });
 }
 
-spawnBackgroundStars();
 loadWishes();
