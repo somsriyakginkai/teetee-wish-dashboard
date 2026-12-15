@@ -24,23 +24,6 @@ function escapeHtml(text) {
     .replaceAll("'", "&#39;");
 }
 
-function getWishText(item) {
-  const parts = [];
-  if (item.shortWish) parts.push(`คำอวยพรสั้น: ${item.shortWish}`);
-  if (item.longWish) parts.push(`คำอวยพรยาว: ${item.longWish}`);
-  if (parts.length > 0) return parts.join("\n");
-
-  return (
-    item.wish ??
-    item.message ??
-    item.text ??
-    item.note ??
-    item.content ??
-    item.คำอวยพร ??
-    ""
-  );
-}
-
 function getSenderName(item) {
   return (
     item.sender ??
@@ -51,6 +34,103 @@ function getSenderName(item) {
     item.ผู้ส่ง ??
     "ไม่ระบุชื่อ"
   );
+}
+
+function spawnBackgroundStars() {
+  if (document.querySelector(".pastel-star-field")) return;
+
+  const starField = document.createElement("div");
+  starField.className = "pastel-star-field";
+  starField.setAttribute("aria-hidden", "true");
+
+  const starConfigs = [
+    { top: "5%", left: "6%", size: 28, rotate: -14, delay: "0s", opacity: 0.72 },
+    { top: "9%", left: "84%", size: 18, rotate: 18, delay: "0.6s", opacity: 0.58 },
+    { top: "16%", left: "22%", size: 14, rotate: 10, delay: "1.1s", opacity: 0.5 },
+    { top: "21%", left: "92%", size: 34, rotate: -22, delay: "0.4s", opacity: 0.65 },
+    { top: "29%", left: "4%", size: 16, rotate: 25, delay: "1.5s", opacity: 0.55 },
+    { top: "36%", left: "78%", size: 22, rotate: -10, delay: "0.9s", opacity: 0.65 },
+    { top: "44%", left: "14%", size: 32, rotate: 15, delay: "1.8s", opacity: 0.68 },
+    { top: "51%", left: "89%", size: 15, rotate: -18, delay: "0.3s", opacity: 0.52 },
+    { top: "59%", left: "7%", size: 24, rotate: -8, delay: "1.2s", opacity: 0.62 },
+    { top: "66%", left: "81%", size: 30, rotate: 20, delay: "0.7s", opacity: 0.66 },
+    { top: "74%", left: "18%", size: 15, rotate: -24, delay: "1.6s", opacity: 0.54 },
+    { top: "81%", left: "91%", size: 26, rotate: 12, delay: "0.2s", opacity: 0.64 },
+    { top: "88%", left: "9%", size: 36, rotate: -16, delay: "1.4s", opacity: 0.7 },
+    { top: "93%", left: "74%", size: 18, rotate: 22, delay: "0.8s", opacity: 0.58 }
+  ];
+
+  starField.innerHTML = starConfigs
+    .map(
+      (s) => `
+      <span
+        class="bg-yellow-star"
+        style="
+          top: ${s.top};
+          left: ${s.left};
+          width: ${s.size}px;
+          height: ${s.size}px;
+          --star-rotate: ${s.rotate}deg;
+          --star-opacity: ${s.opacity};
+          animation-delay: ${s.delay};
+        "
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.4L14.85 8.45L21.5 9.35L16.65 14L17.85 20.6L12 17.45L6.15 20.6L7.35 14L2.5 9.35L9.15 8.45L12 2.4Z" />
+        </svg>
+      </span>
+    `
+    )
+    .join("");
+
+  document.body.prepend(starField);
+}
+
+function expandToSingleWishBoxes(wishes) {
+  const boxes = [];
+
+  wishes.forEach((item, index) => {
+    const sender = getSenderName(item);
+    const jarNumber = item.jarNumber ? `#${item.jarNumber}` : `#${index + 1}`;
+    const hasShort = Boolean(item.shortWish && String(item.shortWish).trim() !== "");
+    const hasLong = Boolean(item.longWish && String(item.longWish).trim() !== "");
+
+    if (hasShort) {
+      boxes.push({
+        sender,
+        text: String(item.shortWish).trim(),
+        tag: `คำอวยพรสั้น · ดวงในโหล ${jarNumber}`
+      });
+    }
+
+    if (hasLong) {
+      boxes.push({
+        sender,
+        text: String(item.longWish).trim(),
+        tag: hasShort ? `คำอวยพรยาว · ${sender}` : `คำอวยพร · ${sender}`
+      });
+    }
+
+    if (!hasShort && !hasLong) {
+      const fallbackText =
+        item.wish ??
+        item.message ??
+        item.text ??
+        item.note ??
+        item.content ??
+        item.คำอวยพร ??
+        "";
+      if (String(fallbackText).trim() !== "") {
+        boxes.push({
+          sender,
+          text: String(fallbackText).trim(),
+          tag: `คำอวยพร · ดวงในโหล ${jarNumber}`
+        });
+      }
+    }
+  });
+
+  return boxes;
 }
 
 function renderDashboard(data) {
@@ -73,9 +153,9 @@ function renderDashboard(data) {
 
   if (jarInfoEl) {
     const jarCount =
-      typeof data.jarStarCount === "number" ? data.jarStarCount : 0;
+      typeof data.jarStarCount === "number" ? data.jarStarCount : starCount;
     const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 600;
-    jarInfoEl.textContent = `โควตาขวดโหล: ${jarCount} / ${jarQuota} ดวง`;
+    jarInfoEl.textContent = `จำนวนดาวในโหล: ${jarCount} / ${jarQuota} ดวง`;
   }
 
   if (statusMessageEl) {
@@ -84,28 +164,27 @@ function renderDashboard(data) {
 
   if (!wishListEl) return;
 
-  if (wishes.length === 0) {
-    wishListEl.innerHTML = `<div class="wish-card empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
+  const wishBoxes = expandToSingleWishBoxes(wishes);
+
+  if (wishBoxes.length === 0) {
+    wishListEl.innerHTML = `<div class="wish-card pastel-card-0 empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
     return;
   }
 
-  wishListEl.innerHTML = wishes
-    .map((item) => {
-      const sender = escapeHtml(getSenderName(item));
-      const wishText = escapeHtml(getWishText(item)).replaceAll("\n", "<br>");
-      const isInJar = Boolean(item.isInJarQuota || item.hasShortWish);
-      const jarLabel = item.jarNumber ? ` #${escapeHtml(item.jarNumber)}` : "";
-      const badgeHtml = isInJar
-        ? `<span class="wish-badge">โควตาขวดโหล${jarLabel}</span>`
-        : `<span class="wish-badge">1 ดวง</span>`;
+  wishListEl.innerHTML = wishBoxes
+    .map((box, idx) => {
+      const colorClass = `pastel-card-${idx % 5}`;
+      const senderEsc = escapeHtml(box.sender);
+      const textEsc = escapeHtml(box.text).replaceAll("\n", "<br>");
+      const tagEsc = escapeHtml(box.tag);
 
       return `
-        <article class="wish-card">
+        <article class="wish-card ${colorClass}">
           <div class="wish-top">
-            <span class="wish-sender">🌟 ${sender}</span>
-            ${badgeHtml}
+            <span class="wish-sender">🌟 ${senderEsc}</span>
+            <span class="wish-badge">${tagEsc}</span>
           </div>
-          <p class="wish-text">${wishText}</p>
+          <p class="wish-text">${textEsc}</p>
         </article>
       `;
     })
@@ -182,9 +261,5 @@ if (bgmAudio) {
   });
 }
 
-loadWishes();
-bgmAudio.addEventListener("error", () => {
-  updateBgmUi(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
-});
-
+spawnBackgroundStars();
 loadWishes();
