@@ -5,165 +5,102 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(180deg, #e7dcff 0%, #f4ecff 42%, #fdf6e9 100%);
-  color: #3b2d54;
+  font-family: "Prompt", "Sarabun", sans-serif;
+  background: linear-gradient(180deg, #e5d8ff 0%, #f3ebff 42%, #fdf6e9 100%);
+  color: #3a2b52;
+  padding: 28px 16px 48px;
 }
 
-  /* พื้นหลังโทนม่วงไล่เฉดใช้งานชั่วคราวไปก่อน */
-  background: linear-gradient(160deg, #1b1438 0%, #352166 55%, #5b348c 100%);
-
-  /* เตรียมไว้ใส่รูปทีหลัง: พอได้รูปเช่น bg.jpg มาวางในโฟลเดอร์ ค่อยเอาคอมเมนต์ /* ... */ ออก */
-  /* background-image: linear-gradient(rgba(20, 14, 42, 0.55), rgba(20, 14, 42, 0.55)), url("./bg.jpg"); */
-  /* background-size: cover; */
-  /* background-position: center; */
-  /* background-attachment: fixed; */
-}
-
-.site-header {
-  max-width: 1040px;
-  margin: 0 auto 28px;
-  padding: 24px;
-  background-color: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 18px;
-  text-align: center;
-  backdrop-filter: blur(8px);
-}
-
-.site-header h1 {
-  margin: 0 0 10px;
-  font-size: 1.55rem;
-}
-
-.star-counter {
-  margin: 8px 0 4px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #3a1d7a;
-}
-
-.jar-info {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #5a468a;
-}
-
-.status-message {
-  margin: 4px 0 14px;
-  font-size: 0.88rem;
-  color: #5b5475;
-}
-
-.controls {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.music-btn,
-.refresh-btn {
-  border: none;
-  border-radius: 999px;
-  padding: 9px 18px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  background-color: #4b2999;
-  color: #ffffff;
-}
-
-.refresh-btn {
-  background-color: #ece6fa;
-  color: #361b73;
-}
-
-.container {
-  max-width: 1040px;
+.container,
+main,
+.app-wrapper {
+  max-width: 920px;
   margin: 0 auto;
 }
 
-.container h2 {
-  margin: 0 0 16px;
-  font-size: 1.2rem;
-  color: #ffffff;
+.hero-card,
+.header-card,
+.panel,
+.wish-section {
+  background: rgba(255, 253, 249, 0.88);
+  border: 1.5px solid rgba(196, 173, 245, 0.55);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 12px 30px rgba(126, 97, 179, 0.12);
+  backdrop-filter: blur(8px);
 }
 
-.wish-grid {
+h1,
+h2 {
+  margin-top: 0;
+  color: #3d2763;
+}
+
+#total-stars,
+.star-count {
+  color: #6b42b5;
+  font-weight: 700;
+}
+
+button {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+#refresh-btn {
+  background: #efe6ff;
+  color: #4c2d82;
+}
+
+#wishes-list,
+.wishes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
+  margin-top: 16px;
 }
 
 .wish-card {
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 14px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  background: rgba(255, 254, 251, 0.94);
+  border: 1px solid rgba(203, 182, 246, 0.55);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 20px rgba(133, 104, 184, 0.08);
 }
 
-.card-header {
+.wish-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
-.sender-name {
-  margin: 0;
-  font-size: 1.05rem;
-  word-break: break-word;
+.wish-sender {
+  font-weight: 700;
+  color: #4a2e7d;
 }
 
-.star-badge {
-  flex-shrink: 0;
+.wish-badge {
   font-size: 0.78rem;
-  font-weight: 600;
+  background: #f5ecff;
+  color: #6842ad;
   padding: 4px 10px;
   border-radius: 999px;
-  background-color: #efe9ff;
-  color: #3d247a;
-}
-
-.jar-badge {
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background-color: #fff3d6;
-  color: #7a5200;
-  display: inline-block;
-  width: fit-content;
-}
-
-.wish-block {
-  padding-top: 10px;
-  border-top: 1px dashed #e5e0f0;
-}
-
-.wish-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #675f85;
-  margin-bottom: 4px;
 }
 
 .wish-text {
   margin: 0;
-  white-space: pre-line;
-  word-break: break-word;
-}
-
-.empty-box,
-.error-box {
-  grid-column: 1 / -1;
-  padding: 20px;
-  border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px solid #e4def3;
-  text-align: center;
+  line-height: 1.65;
+  color: #3c314d;
 }
