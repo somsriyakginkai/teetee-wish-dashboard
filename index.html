@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>พับดาวล้านดวงให้ตี๋ตี๋... A Million Stars for TeeTee</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ใส่ไฟล์เพลง เช่น bgm.mp3 ไว้ในโฟลเดอร์เดียวกับ index.html -->
+  <audio id="bgm-audio" src="./bgm.mp3" loop preload="auto"></audio>
+
+  <header class="site-header">
+    <h1>พับดาวล้านดวงให้ตี๋ตี๋... A Million Stars for TeeTee ✨🎓</h1>
+    <p id="star-counter" class="star-counter">กำลังโหลดจำนวนดาว...</p>
+    <p id="jar-info" class="jar-info"></p>
+    <p id="status-message" class="status-message"></p>
+
+    <div class="controls">
+      <button id="music-toggle-btn" type="button" class="music-btn">🎵 เปิดเพลง</button>
+      <button id="refresh-btn" type="button" class="refresh-btn">🔄 รีเฟรชข้อมูล</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <h2>รายการคำอวยพรทั้งหมด</h2>
+      <div id="wish-list" class="wish-grid"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
