@@ -1,42 +1,3 @@
-/* ดาวสีเหลืองพาสเทลคละไซส์ด้านหลัง */
-.pastel-star-field {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-body > *:not(.pastel-star-field) {
-  position: relative;
-  z-index: 1;
-}
-
-.bg-yellow-star {
-  position: absolute;
-  color: #ffe27a;
-  opacity: var(--star-opacity, 0.65);
-  transform: rotate(var(--star-rotate, 0deg));
-  filter: drop-shadow(0 4px 10px rgba(246, 196, 69, 0.28));
-  animation: pastelStarFloat 5.5s ease-in-out infinite;
-}
-
-.bg-yellow-star svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-@keyframes pastelStarFloat {
-  0%, 100% {
-    transform: translateY(0px) rotate(var(--star-rotate, 0deg)) scale(1);
-  }
-  50% {
-    transform: translateY(-7px) rotate(calc(var(--star-rotate, 0deg) + 6deg)) scale(1.06);
-  }
-}
-
-/* กล่องคำอวยพรแยก 1 คำอวยพรต่อ 1 กล่อง โทนพาสเทลเข้ากับธีมม่วง-ครีม */
 .wish-grid {
   display: grid;
   gap: 14px;
@@ -55,7 +16,6 @@ body > *:not(.pastel-star-field) {
   box-shadow: 0 12px 26px rgba(132, 104, 178, 0.15);
 }
 
-/* 5 เฉดพาสเทลเข้ากับม่วงพาสเทลและครีม */
 .pastel-card-0 {
   background: linear-gradient(135deg, #f8f2ff 0%, #fff8ec 100%);
   border-color: #e5d4ff;
