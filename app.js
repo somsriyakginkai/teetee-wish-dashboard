@@ -91,6 +91,7 @@ function spawnPastelBackgroundStars() {
 
 function expandToSingleWishBoxes(wishes) {
   const boxes = [];
+  let jarStarIndex = 0;
 
   wishes.forEach((item) => {
     const sender = getSenderName(item);
@@ -98,16 +99,19 @@ function expandToSingleWishBoxes(wishes) {
     const hasLong = Boolean(item.longWish && String(item.longWish).trim() !== "");
 
     if (hasShort) {
+      jarStarIndex += 1;
       boxes.push({
         sender,
-        text: String(item.shortWish).trim()
+        text: String(item.shortWish).trim(),
+        tag: `ดวงดาวในโหล ดวงที่ ${jarStarIndex}`
       });
     }
 
     if (hasLong) {
       boxes.push({
         sender,
-        text: String(item.longWish).trim()
+        text: String(item.longWish).trim(),
+        tag: `จาก ${sender}`
       });
     }
 
@@ -123,16 +127,14 @@ function expandToSingleWishBoxes(wishes) {
       if (String(fallbackText).trim() !== "") {
         boxes.push({
           sender,
-          text: String(fallbackText).trim()
+          text: String(fallbackText).trim(),
+          tag: `จาก ${sender}`
         });
       }
     }
   });
 
-  return boxes.map((box, index) => ({
-    ...box,
-    tag: `ดวงดาวในโหล ดวงที่ ${index + 1}`
-  }));
+  return boxes;
 }
 
 function renderDashboard(data) {
