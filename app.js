@@ -90,28 +90,29 @@ function spawnPastelBackgroundStars() {
 }
 
 function expandToSingleWishBoxes(wishes) {
-  const boxes = [];
+  const rawBoxes = [];
   let jarStarIndex = 0;
 
   wishes.forEach((item) => {
     const sender = getSenderName(item);
     const hasShort = Boolean(item.shortWish && String(item.shortWish).trim() !== "");
     const hasLong = Boolean(item.longWish && String(item.longWish).trim() !== "");
+    const isInJar = Boolean(item.isInJarQuota || item.hasShortWish || hasShort);
 
     if (hasShort) {
       jarStarIndex += 1;
-      boxes.push({
+      rawBoxes.push({
         sender,
         text: String(item.shortWish).trim(),
-        tag: `ดวงดาวในโหล ดวงที่ ${jarStarIndex}`
+        jarNumber: item.jarNumber ?? jarStarIndex
       });
     }
 
     if (hasLong) {
-      boxes.push({
+      rawBoxes.push({
         sender,
         text: String(item.longWish).trim(),
-        tag: `จาก ${sender}`
+        jarNumber: !hasShort && isInJar ? (item.jarNumber ?? ++jarStarIndex) : null
       });
     }
 
@@ -125,16 +126,27 @@ function expandToSingleWishBoxes(wishes) {
         item.คำอวยพร ??
         "";
       if (String(fallbackText).trim() !== "") {
-        boxes.push({
+        rawBoxes.push({
           sender,
           text: String(fallbackText).trim(),
-          tag: `จาก ${sender}`
+          jarNumber: isInJar ? (item.jarNumber ?? ++jarStarIndex) : null
         });
       }
     }
   });
 
-  return boxes;
+  return rawBoxes.map((box, index) => {
+    const wishNumber = index + 1;
+    const tag = box.jarNumber
+      ? `ดวงดาวคำอวยพรดวงที่ ${wishNumber} · ดวงดาวในโหล ดวงที่ ${box.jarNumber}`
+      : `ดวงดาวคำอวยพรดวงที่ ${wishNumber}`;
+
+    return {
+      sender: box.sender,
+      text: box.text,
+      tag
+    };
+  });
 }
 
 function renderDashboard(data) {
