@@ -166,7 +166,7 @@ function renderDashboard(data) {
   if (jarInfoEl) {
     const jarCount =
       typeof data.jarStarCount === "number" ? data.jarStarCount : totalWishStars;
-    const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 600;
+    const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 999;
     jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
   }
 
