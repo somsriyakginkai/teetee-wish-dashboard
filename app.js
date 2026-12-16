@@ -1,4 +1,5 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
+const MAX_JAR_STARS = 999;
 
 const starCounterEl = document.getElementById("star-counter");
 const jarInfoEl = document.getElementById("jar-info");
@@ -22,6 +23,21 @@ function escapeHtml(text) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function isIgnoredPlaceholder(text) {
+  const normalized = String(text ?? "").trim().toLowerCase();
+  return (
+    normalized === "" ||
+    normalized === "ตัวเลือก 1" ||
+    normalized === "ตัวเลือกที่ 1" ||
+    normalized === "option 1"
+  );
+}
+
+function cleanWishText(text) {
+  const trimmed = String(text ?? "").trim();
+  return isIgnoredPlaceholder(trimmed) ? "" : trimmed;
 }
 
 function getSenderName(item) {
@@ -89,35 +105,57 @@ function spawnPastelBackgroundStars() {
   document.body.prepend(starField);
 }
 
+function resolveJarNumber(apiJarNumber, fallbackCountSoFar) {
+  if (typeof apiJarNumber === "number" && apiJarNumber >= 1 && apiJarNumber <= MAX_JAR_STARS) {
+    return apiJarNumber;
+  }
+  if (apiJarNumber === null || apiJarNumber === undefined) {
+    return null;
+  }
+  return fallbackCountSoFar <= MAX_JAR_STARS ? fallbackCountSoFar : null;
+}
+
 function expandToSingleWishBoxes(wishes) {
   const rawBoxes = [];
   let jarStarIndex = 0;
 
   wishes.forEach((item) => {
     const sender = getSenderName(item);
-    const hasShort = Boolean(item.shortWish && String(item.shortWish).trim() !== "");
-    const hasLong = Boolean(item.longWish && String(item.longWish).trim() !== "");
-    const isInJar = Boolean(item.isInJarQuota || item.hasShortWish || hasShort);
+    const shortText = cleanWishText(item.shortWish);
+    const longText = cleanWishText(item.longWish);
+    const hasShort = shortText.length > 0;
+    const hasLong = longText.length > 0;
 
     if (hasShort) {
       jarStarIndex += 1;
+      const jarNum =
+        typeof item.jarNumber === "number"
+          ? (item.jarNumber <= MAX_JAR_STARS ? item.jarNumber : null)
+          : (item.jarNumber === null ? null : (jarStarIndex <= MAX_JAR_STARS ? jarStarIndex : null));
+
       rawBoxes.push({
         sender,
-        text: String(item.shortWish).trim(),
-        jarNumber: item.jarNumber ?? jarStarIndex
+        text: shortText,
+        jarNumber: jarNum
       });
     }
 
     if (hasLong) {
+      let longJarNum = null;
+      if (!hasShort && item.isInJarQuota) {
+        jarStarIndex += 1;
+        longJarNum = resolveJarNumber(item.jarNumber, jarStarIndex);
+      }
+
       rawBoxes.push({
         sender,
-        text: String(item.longWish).trim(),
-        jarNumber: !hasShort && isInJar ? (item.jarNumber ?? ++jarStarIndex) : null
+        text: longText,
+        jarNumber: longJarNum
       });
     }
 
     if (!hasShort && !hasLong) {
-      const fallbackText =
+      const fallbackRaw =
         item.wish ??
         item.message ??
         item.text ??
@@ -125,11 +163,19 @@ function expandToSingleWishBoxes(wishes) {
         item.content ??
         item.คำอวยพร ??
         "";
-      if (String(fallbackText).trim() !== "") {
+      const fallbackText = cleanWishText(fallbackRaw);
+
+      if (fallbackText.length > 0) {
+        let fbJarNum = null;
+        if (item.isInJarQuota) {
+          jarStarIndex += 1;
+          fbJarNum = resolveJarNumber(item.jarNumber, jarStarIndex);
+        }
+
         rawBoxes.push({
           sender,
-          text: String(fallbackText).trim(),
-          jarNumber: isInJar ? (item.jarNumber ?? ++jarStarIndex) : null
+          text: fallbackText,
+          jarNumber: fbJarNum
         });
       }
     }
@@ -164,9 +210,16 @@ function renderDashboard(data) {
   }
 
   if (jarInfoEl) {
-    const jarCount =
-      typeof data.jarStarCount === "number" ? data.jarStarCount : totalWishStars;
-    const jarQuota = typeof data.jarQuota === "number" ? data.jarQuota : 999;
+    const jarQuota =
+      typeof data.jarQuota === "number" && data.jarQuota > 0
+        ? Math.min(data.jarQuota, MAX_JAR_STARS)
+        : MAX_JAR_STARS;
+    const rawJarCount =
+      typeof data.jarStarCount === "number"
+        ? data.jarStarCount
+        : wishBoxes.filter((b) => b.tag.includes("ดวงดาวในโหล")).length;
+    const jarCount = Math.min(rawJarCount, jarQuota);
+
     jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
   }
 
