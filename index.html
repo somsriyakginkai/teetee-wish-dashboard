@@ -24,30 +24,102 @@
     #board-screen.is-hidden {
       display: none !important;
     }
+    .landing-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1.5px solid #d5bcff;
+      color: #7c5cbf;
+      font-size: 0.88rem;
+      font-weight: 500;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
     .jar-open-zone {
-      display: flex;
+      position: relative;
+      display: inline-flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      margin: 14px auto 18px;
+      margin: 22px auto 18px;
       cursor: pointer;
+    }
+    .click-hint {
+      position: absolute;
+      top: 12px;
+      left: -135px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      pointer-events: none;
+      animation: bounceHint 1.8s ease-in-out infinite;
+    }
+    .click-hint-text {
+      background: #ffffff;
+      color: #6d28d9;
+      font-family: "Fredoka", "Mitr", sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 18px;
+      box-shadow: 0 6px 16px rgba(109, 69, 179, 0.16);
+      border: 2px solid #d8b4fe;
+      text-align: center;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .cute-arrow {
+      width: 64px;
+      height: 46px;
+      margin-top: 2px;
+      margin-right: -8px;
     }
     #open-jar-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 210px;
-      height: 250px;
+      width: 260px;
+      height: 310px;
       background: transparent;
       border: none;
       cursor: pointer;
       padding: 0;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+    #open-jar-btn:hover {
+      transform: scale(1.06) translateY(-4px);
+      filter: drop-shadow(0 16px 24px rgba(124, 92, 191, 0.24));
     }
     #open-jar-btn svg {
       display: block;
-      width: 200px;
-      height: 240px;
+      width: 260px;
+      height: 310px;
       overflow: visible;
+    }
+    .bilingual-sub {
+      display: block;
+      font-size: 0.9rem;
+      color: #7c5cbf;
+      margin-top: 2px;
+    }
+    @media (max-width: 600px) {
+      .click-hint {
+        position: static;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .cute-arrow {
+        transform: rotate(38deg);
+        width: 46px;
+        height: 34px;
+        margin-right: 0;
+      }
+      #open-jar-btn,
+      #open-jar-btn svg {
+        width: 230px;
+        height: 274px;
+      }
     }
   </style>
 </head>
@@ -57,48 +129,83 @@
   <!-- หน้าแรก: โหลดาว -->
   <section id="landing-screen">
     <div class="landing-content">
-      <div class="landing-badge">Graduation Project for TeeTee</div>
+      <div class="landing-badge">
+        Graduation Project for TeeTee<br />
+        by @somsriyakginkai
+      </div>
+
       <h1 class="landing-title">
         พับดาวล้านดวงให้ตี๋ตี๋...<br />
-        <span>A Million Stars for TeeTee</span>
+        <span>A Million Stars for TeeTee 💜</span>
       </h1>
-      <p class="landing-subtitle">ทุกคำอวยพรของทุกคนถูกเก็บไว้ในโหลดาวใบนี้แล้วนะ ✨</p>
+
+      <p class="landing-subtitle">
+        ทุกคำอวยพรของทุกคนถูกเก็บไว้ในโหลดาวใบนี้แล้วนะ ✨
+        <span class="bilingual-sub">Every wish from everyone is safely kept inside this star jar</span>
+      </p>
 
       <div class="jar-open-zone" onclick="openStarBoard()">
         <div class="click-hint">
-          <span class="click-hint-text">click me to open ✨</span>
+          <span class="click-hint-text">
+            กดเปิดดูได้เลย ✨<br />click me to open
+          </span>
           <svg class="cute-arrow" viewBox="0 0 80 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M12 10 C35 8, 52 22, 55 46" stroke="#7c5cbf" stroke-width="4" stroke-linecap="round"/>
             <path d="M43 38 L55 48 L65 36" stroke="#7c5cbf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
 
-        <button id="open-jar-btn" type="button" onclick="event.stopPropagation(); openStarBoard();" aria-label="กดเปิดโหลดาวเพื่ออ่านคำอวยพร">
+        <button id="open-jar-btn" type="button" onclick="event.stopPropagation(); openStarBoard();" aria-label="กดเปิดโหลดาวเพื่ออ่านคำอวยพร / Click to open the star jar">
           <svg viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="66" y="14" width="88" height="22" rx="10" fill="#d8b4fe" stroke="#8b5cf6" stroke-width="4"/>
-            <rect x="58" y="34" width="104" height="16" rx="8" fill="#fde68a" stroke="#8b5cf6" stroke-width="4"/>
-            <path d="M98 50 C82 38, 70 50, 86 58 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="3"/>
-            <path d="M122 50 C138 38, 150 50, 134 58 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="3"/>
-            <circle cx="110" cy="52" r="7" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3"/>
-            <path d="M62 50 H158 L178 86 C188 104, 188 192, 182 214 C176 236, 156 244, 110 244 C64 244, 44 236, 38 214 C32 192, 32 104, 42 86 Z" fill="#ffffff" fill-opacity="0.82" stroke="#8b5cf6" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M58 102 C54 130, 54 176, 58 202" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.9"/>
+            <!-- ฝาโหล -->
+            <rect x="64" y="12" width="92" height="22" rx="11" fill="#d8b4fe" stroke="#8b5cf6" stroke-width="4"/>
+            <rect x="56" y="32" width="108" height="16" rx="8" fill="#fde68a" stroke="#8b5cf6" stroke-width="4"/>
+            <!-- โบว์เล็กๆ -->
+            <path d="M98 48 C82 36, 70 48, 86 56 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="3"/>
+            <path d="M122 48 C138 36, 150 48, 134 56 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="3"/>
+            <circle cx="110" cy="50" r="7" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3"/>
+            <!-- ตัวโหลแก้ว -->
+            <path d="M60 48 H160 L182 86 C192 106, 192 194, 185 216 C178 238, 158 246, 110 246 C62 246, 42 238, 35 216 C28 194, 28 106, 38 86 Z" fill="#ffffff" fill-opacity="0.82" stroke="#8b5cf6" stroke-width="5" stroke-linejoin="round"/>
+            <!-- เงาแก้ว -->
+            <path d="M54 102 C50 132, 50 178, 55 204" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.92"/>
+            <path d="M64 82 C62 86, 60 90, 58 94" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+
+            <!-- ดาวคละไซส์ ไม่มีกรอบม่วง -->
             <g>
-              <path d="M84 198 L89 208 L100 209 L92 217 L94 228 L84 222 L74 228 L76 217 L68 209 L79 208 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M126 202 L131 212 L142 213 L134 221 L136 232 L126 226 L116 232 L118 221 L110 213 L121 212 Z" fill="#fde68a" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M108 172 L113 182 L124 183 L116 191 L118 202 L108 196 L98 202 L100 191 L92 183 L103 182 Z" fill="#c4b5fd" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M148 168 L153 178 L164 179 L156 187 L158 198 L148 192 L138 198 L140 187 L132 179 L143 178 Z" fill="#bae6fd" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M72 162 L77 172 L88 173 L80 181 L82 192 L72 186 L62 192 L64 181 L56 173 L67 172 Z" fill="#bbf7d0" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M122 138 L127 148 L138 149 L130 157 L132 168 L122 162 L112 168 L114 157 L106 149 L117 148 Z" fill="#fecdd3" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M88 128 L93 138 L104 139 L96 147 L98 158 L88 152 L78 158 L80 147 L72 139 L83 138 Z" fill="#fef08a" stroke="#8b5cf6" stroke-width="2.5"/>
-              <path d="M146 122 L150 130 L159 131 L152 137 L154 146 L146 141 L138 146 L140 137 L133 131 L142 130 Z" fill="#ddd6fe" stroke="#8b5cf6" stroke-width="2.5"/>
+              <!-- ดาวใหญ่ -->
+              <path d="M84 188 L90 201 L104 202 L93 211 L96 225 L84 218 L72 225 L75 211 L64 202 L78 201 Z" fill="#f9a8d4" transform="rotate(-12 84 208)"/>
+              <path d="M132 194 L138 207 L152 208 L141 217 L144 231 L132 224 L120 231 L123 217 L112 208 L126 207 Z" fill="#fde047" transform="rotate(15 132 214)"/>
+              <path d="M108 156 L114 169 L128 170 L117 179 L120 193 L108 186 L96 193 L99 179 L88 170 L102 169 Z" fill="#c4b5fd" transform="rotate(-8 108 176)"/>
+              <path d="M154 152 L160 164 L173 165 L163 173 L166 186 L154 179 L142 186 L145 173 L135 165 L148 164 Z" fill="#93c5fd" transform="rotate(18 154 170)"/>
+              <path d="M68 154 L73 164 L85 165 L76 173 L79 184 L68 178 L57 184 L60 173 L51 165 L63 164 Z" fill="#86efac" transform="rotate(-18 68 170)"/>
+
+              <!-- ดาวกลาง -->
+              <path d="M134 122 L139 132 L150 133 L142 140 L144 151 L134 145 L124 151 L126 140 L118 133 L129 132 Z" fill="#fda4af" transform="rotate(10 134 138)"/>
+              <path d="M84 120 L89 130 L100 131 L92 138 L94 149 L84 143 L74 149 L76 138 L68 131 L79 130 Z" fill="#fef08a" transform="rotate(-14 84 136)"/>
+              <path d="M110 100 L114 109 L124 110 L117 116 L119 125 L110 120 L101 125 L103 116 L96 110 L106 109 Z" fill="#a5b4fc" transform="rotate(8 110 113)"/>
+              <path d="M158 118 L162 126 L171 127 L164 133 L166 142 L158 137 L150 142 L152 133 L145 127 L154 126 Z" fill="#fbcfe8" transform="rotate(-10 158 130)"/>
+              <path d="M64 122 L68 130 L77 131 L70 137 L72 146 L64 141 L56 146 L58 137 L51 131 L60 130 Z" fill="#bae6fd" transform="rotate(14 64 134)"/>
+
+              <!-- ดาวจิ๋วเติมเต็ม -->
+              <path d="M108 214 L111 221 L118 222 L113 226 L114 233 L108 229 L102 233 L103 226 L98 222 L105 221 Z" fill="#ddd6fe"/>
+              <path d="M164 196 L167 202 L173 203 L168 207 L170 213 L164 210 L158 213 L160 207 L155 203 L161 202 Z" fill="#bbf7d0" transform="rotate(12 164 205)"/>
+              <path d="M56 196 L59 202 L65 203 L60 207 L62 213 L56 210 L50 213 L52 207 L47 203 L53 202 Z" fill="#fef08a" transform="rotate(-15 56 205)"/>
+              <path d="M138 92 L141 98 L148 99 L143 103 L144 109 L138 106 L132 109 L133 103 L128 99 L135 98 Z" fill="#fed7aa" transform="rotate(10 138 101)"/>
+              <path d="M78 92 L81 98 L88 99 L83 103 L84 109 L78 106 L72 109 L73 103 L68 99 L75 98 Z" fill="#f9a8d4" transform="rotate(-12 78 101)"/>
+              <path d="M112 76 L114 81 L120 82 L115 85 L117 90 L112 87 L107 90 L109 85 L104 82 L110 81 Z" fill="#fde047"/>
+              <path d="M134 156 L136 161 L141 162 L137 165 L138 170 L134 167 L130 170 L131 165 L127 162 L132 161 Z" fill="#f5d0fe"/>
+              <path d="M88 162 L90 166 L95 167 L91 170 L92 174 L88 172 L84 174 L85 170 L81 167 L86 166 Z" fill="#bae6fd"/>
+              <path d="M168 176 L170 180 L174 181 L171 184 L172 188 L168 186 L164 188 L165 184 L162 181 L166 180 Z" fill="#fda4af"/>
+              <path d="M108 134 L110 138 L115 139 L111 142 L112 146 L108 144 L104 146 L105 142 L101 139 L106 138 Z" fill="#86efac"/>
             </g>
-            <rect x="74" y="96" width="72" height="24" rx="12" fill="#fff7ed" stroke="#8b5cf6" stroke-width="2.5"/>
-            <text x="110" y="112" text-anchor="middle" fill="#6d28d9" font-size="11" font-family="Fredoka, sans-serif" font-weight="600">FOR TEETEE</text>
           </svg>
         </button>
       </div>
 
-      <p class="landing-note">กดที่โหลดาวเพื่อเปิดอ่านคำอวยพร</p>
+      <p class="landing-note">
+        กดที่โหลดาวเพื่อเปิดอ่านคำอวยพรและเปิดเพลงคลอเบาๆ<br />
+        Click the star jar to read all wishes and play background music
+      </p>
     </div>
   </section>
 
@@ -106,14 +213,17 @@
   <main id="board-screen" class="board-screen is-hidden">
     <div class="container">
       <header class="hero">
-        <button id="back-to-jar-btn" class="back-btn" type="button" onclick="backToStarJar()">← กลับไปหน้าโหลดาว</button>
-        <h1>🎓 ✨ พับดาวล้านดวงให้ตี๋ตี๋...<br /><span>A Million Stars for TeeTee 🌟</span></h1>
-        <p id="star-counter" class="star-counter">กำลังโหลดจำนวนดาว...</p>
+        <button id="back-to-jar-btn" class="back-btn" type="button" onclick="backToStarJar()">← กลับไปหน้าโหลดาว / Back to Star Jar</button>
+        <h1>
+          🎓 ✨ พับดาวล้านดวงให้ตี๋ตี๋...<br />
+          <span>A Million Stars for TeeTee 🌟 💜</span>
+        </h1>
+        <p id="star-counter" class="star-counter">กำลังโหลดจำนวนดาว... / Loading star count...</p>
         <p id="jar-info" class="jar-info"></p>
 
         <div class="controls">
-          <button id="music-toggle-btn" class="pill-btn" type="button">🎵 เปิดเพลง</button>
-          <button id="refresh-btn" class="pill-btn" type="button">🔄 รีเฟรชข้อมูล</button>
+          <button id="music-toggle-btn" class="pill-btn" type="button">🎵 เปิดเพลง / Play Music</button>
+          <button id="refresh-btn" class="pill-btn" type="button">🔄 รีเฟรชข้อมูล / Refresh</button>
         </div>
 
         <div class="search-box">
@@ -121,10 +231,10 @@
             id="search-input"
             class="search-input"
             type="search"
-            placeholder="🔍 ค้นหาชื่อตัวเอง หรือคำอวยพร เพื่อดูว่าเป็นดาวดวงที่เท่าไร..."
+            placeholder="🔍 ค้นหาชื่อหรือคำอวยพร / Search name or wish..."
             autocomplete="off"
           />
-          <button id="clear-search-btn" class="clear-search-btn is-hidden" type="button" aria-label="ล้างคำค้นหา">✕</button>
+          <button id="clear-search-btn" class="clear-search-btn is-hidden" type="button" aria-label="ล้างคำค้นหา / Clear search">✕</button>
         </div>
         <p id="search-result-info" class="search-result-info"></p>
         <p id="status-message" class="status-message"></p>
@@ -146,7 +256,7 @@
       var musicBtn = document.getElementById("music-toggle-btn");
       if (audio && audio.paused) {
         audio.play().then(function () {
-          if (musicBtn) musicBtn.textContent = "⏸ ปิดเพลง";
+          if (musicBtn) musicBtn.textContent = "⏸ ปิดเพลง / Pause Music";
         }).catch(function () {});
       }
     }
