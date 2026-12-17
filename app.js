@@ -1,13 +1,23 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
 const MAX_JAR_STARS = 999;
 
+const landingScreenEl = document.getElementById("landing-screen");
+const boardScreenEl = document.getElementById("board-screen");
+const openJarBtn = document.getElementById("open-jar-btn");
+const backToJarBtn = document.getElementById("back-to-jar-btn");
+
 const starCounterEl = document.getElementById("star-counter");
 const jarInfoEl = document.getElementById("jar-info");
 const statusMessageEl = document.getElementById("status-message");
 const wishListEl = document.getElementById("wish-list");
 const musicToggleBtn = document.getElementById("music-toggle-btn");
 const refreshBtn = document.getElementById("refresh-btn");
+const searchInputEl = document.getElementById("search-input");
+const clearSearchBtn = document.getElementById("clear-search-btn");
+const searchResultInfoEl = document.getElementById("search-result-info");
 const bgmAudio = document.getElementById("bgm-audio") || new Audio("./bgm.mp3");
+
+let allWishBoxes = [];
 
 if (bgmAudio) {
   if (!bgmAudio.getAttribute("src")) {
@@ -63,7 +73,6 @@ function isMeaninglessWish(text) {
 
   if (ignoredExact.has(lower)) return true;
 
-  // ถ้าความยาวไม่เกิน 3 ตัวอักษร และไม่มีตัวอักษรไทย/อังกฤษ/ตัวเลขเลย (เช่นพิมพ์แค่ขีด จุด เครื่องหมาย)
   const hasLetterOrNumber = /[\p{L}\p{N}]/u.test(trimmed);
   if (!hasLetterOrNumber && trimmed.length <= 4) {
     return true;
@@ -227,53 +236,26 @@ function expandToSingleWishBoxes(wishes) {
     return {
       sender: box.sender,
       text: box.text,
-      tag
+      tag,
+      wishNumber
     };
   });
 }
 
-function renderDashboard(data) {
-  const wishes = Array.isArray(data.wishes)
-    ? data.wishes
-    : Array.isArray(data.data)
-    ? data.data
-    : [];
-
-  const wishBoxes = expandToSingleWishBoxes(wishes);
-  const totalWishStars = wishBoxes.length;
-
-  if (starCounterEl) {
-    starCounterEl.textContent = `ดวงดาวคำอวยพรทั้งหมด ${totalWishStars} ดวง`;
-  }
-
-  if (jarInfoEl) {
-    const jarQuota =
-      typeof data.jarQuota === "number" && data.jarQuota > 0
-        ? Math.min(data.jarQuota, MAX_JAR_STARS)
-        : MAX_JAR_STARS;
-    const rawJarCount =
-      typeof data.jarStarCount === "number"
-        ? data.jarStarCount
-        : wishBoxes.filter((b) => b.tag.includes("ดวงดาวในโหล")).length;
-    const jarCount = Math.min(rawJarCount, jarQuota);
-
-    jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
-  }
-
-  if (statusMessageEl) {
-    statusMessageEl.textContent = "";
-  }
-
+function renderWishCards(boxes) {
   if (!wishListEl) return;
 
-  if (wishBoxes.length === 0) {
-    wishListEl.innerHTML = `<div class="wish-card pastel-card-0 empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
+  if (boxes.length === 0) {
+    const query = searchInputEl ? searchInputEl.value.trim() : "";
+    wishListEl.innerHTML = query
+      ? `<div class="wish-card pastel-card-0 empty-card">ไม่พบคำอวยพรที่ตรงกับ "${escapeHtml(query)}" ลองเช็กการสะกดอีกทีนะ ✨</div>`
+      : `<div class="wish-card pastel-card-0 empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
     return;
   }
 
-  wishListEl.innerHTML = wishBoxes
-    .map((box, idx) => {
-      const colorClass = `pastel-card-${idx % 5}`;
+  wishListEl.innerHTML = boxes
+    .map((box) => {
+      const colorClass = `pastel-card-${(box.wishNumber - 1) % 5}`;
       const senderEsc = escapeHtml(box.sender);
       const textEsc = escapeHtml(box.text).replaceAll("\n", "<br>");
       const tagEsc = escapeHtml(box.tag);
@@ -289,6 +271,68 @@ function renderDashboard(data) {
       `;
     })
     .join("");
+}
+
+function applySearchFilter() {
+  const query = searchInputEl ? searchInputEl.value.trim().toLowerCase() : "";
+
+  if (clearSearchBtn) {
+    clearSearchBtn.classList.toggle("is-hidden", query.length === 0);
+  }
+
+  if (!query) {
+    if (searchResultInfoEl) searchResultInfoEl.textContent = "";
+    renderWishCards(allWishBoxes);
+    return;
+  }
+
+  const filtered = allWishBoxes.filter(
+    (box) =>
+      box.sender.toLowerCase().includes(query) ||
+      box.text.toLowerCase().includes(query) ||
+      String(box.wishNumber) === query
+  );
+
+  if (searchResultInfoEl) {
+    searchResultInfoEl.textContent = `พบ ${filtered.length} ดวงดาวที่ตรงกับ "${searchInputEl.value.trim()}"`;
+  }
+
+  renderWishCards(filtered);
+}
+
+function renderDashboard(data) {
+  const wishes = Array.isArray(data.wishes)
+    ? data.wishes
+    : Array.isArray(data.data)
+    ? data.data
+    : [];
+
+  allWishBoxes = expandToSingleWishBoxes(wishes);
+  const totalWishStars = allWishBoxes.length;
+
+  if (starCounterEl) {
+    starCounterEl.textContent = `ดวงดาวคำอวยพรทั้งหมด ${totalWishStars} ดวง`;
+  }
+
+  if (jarInfoEl) {
+    const jarQuota =
+      typeof data.jarQuota === "number" && data.jarQuota > 0
+        ? Math.min(data.jarQuota, MAX_JAR_STARS)
+        : MAX_JAR_STARS;
+    const rawJarCount =
+      typeof data.jarStarCount === "number"
+        ? data.jarStarCount
+        : allWishBoxes.filter((b) => b.tag.includes("ดวงดาวในโหล")).length;
+    const jarCount = Math.min(rawJarCount, jarQuota);
+
+    jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
+  }
+
+  if (statusMessageEl) {
+    statusMessageEl.textContent = "";
+  }
+
+  applySearchFilter();
 }
 
 async function loadWishes() {
@@ -345,12 +389,53 @@ async function toggleMusic() {
   }
 }
 
+function openBoard() {
+  if (landingScreenEl) landingScreenEl.classList.add("is-hidden");
+  if (boardScreenEl) boardScreenEl.classList.remove("is-hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // พยายามเปิดเพลงอัตโนมัติทันทีที่ผู้ใช้กดโหลดาว
+  if (bgmAudio && bgmAudio.paused) {
+    bgmAudio.play()
+      .then(() => updateMusicButton(true))
+      .catch(() => updateMusicButton(false));
+  }
+}
+
+function backToJar() {
+  if (boardScreenEl) boardScreenEl.classList.add("is-hidden");
+  if (landingScreenEl) landingScreenEl.classList.remove("is-hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+if (openJarBtn) {
+  openJarBtn.addEventListener("click", openBoard);
+}
+
+if (backToJarBtn) {
+  backToJarBtn.addEventListener("click", backToJar);
+}
+
 if (refreshBtn) {
   refreshBtn.addEventListener("click", loadWishes);
 }
 
 if (musicToggleBtn) {
   musicToggleBtn.addEventListener("click", toggleMusic);
+}
+
+if (searchInputEl) {
+  searchInputEl.addEventListener("input", applySearchFilter);
+}
+
+if (clearSearchBtn) {
+  clearSearchBtn.addEventListener("click", () => {
+    if (searchInputEl) {
+      searchInputEl.value = "";
+      searchInputEl.focus();
+    }
+    applySearchFilter();
+  });
 }
 
 if (bgmAudio) {
