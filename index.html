@@ -158,35 +158,32 @@
         <button id="open-jar-btn" type="button" onclick="event.stopPropagation(); openStarBoard();" aria-label="กดเปิดโหลดาวเพื่ออ่านคำอวยพร / Click to open the star jar">
           <svg viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
             <!-- ฝาโหล -->
-            <rect x="66" y="8" width="88" height="20" rx="10" fill="#d8b4fe" stroke="#8b5cf6" stroke-width="4"/>
-            <rect x="60" y="26" width="100" height="12" rx="6" fill="#fde68a" stroke="#8b5cf6" stroke-width="4"/>
+            <rect x="66" y="4" width="88" height="18" rx="9" fill="#d8b4fe" stroke="#8b5cf6" stroke-width="4"/>
 
             <!-- ตัวโหลแก้ว -->
-            <path d="M62 38 H158 L182 82 C192 102, 192 194, 185 216 C178 238, 158 246, 110 246 C62 246, 42 238, 35 216 C28 194, 28 102, 38 82 Z" fill="#ffffff" fill-opacity="0.82" stroke="#8b5cf6" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M62 34 H158 L182 80 C192 100, 192 194, 185 216 C178 238, 158 246, 110 246 C62 246, 42 238, 35 216 C28 194, 28 100, 38 80 Z" fill="#ffffff" fill-opacity="0.82" stroke="#8b5cf6" stroke-width="5" stroke-linejoin="round"/>
 
-            <!-- โบว์ใหญ่พันรอบคอโหล + หางริบบิ้นพริ้วๆ -->
+            <!-- โบว์ใหญ่พริ้วๆ ตรงแถบสีเหลือง -->
             <g>
-              <!-- สายริบบิ้นที่พันรอบคอโหล -->
-              <path d="M55 56 C86 64, 134 64, 165 56 L168 69 C135 76, 85 76, 52 69 Z" fill="#f9a8d4" stroke="#8b5cf6" stroke-width="3" stroke-linejoin="round"/>
+              <!-- หางริบบิ้นซ้ายพริ้วโค้งยาว -->
+              <path d="M100 38 C78 44, 52 64, 34 94 C44 92, 52 94, 58 101 C68 78, 84 56, 105 42 Z" fill="#f472b6" stroke="#8b5cf6" stroke-width="3" stroke-linejoin="round"/>
 
-              <!-- หางโบว์ด้านซ้าย พลิ้วโค้งลงด้านข้าง -->
-              <path d="M102 68 C84 76, 62 94, 48 118 L57 121 L52 130 C68 112, 86 92, 106 74 Z" fill="#f472b6" stroke="#8b5cf6" stroke-width="3" stroke-linejoin="round"/>
+              <!-- หางริบบิ้นขวาพริ้วโค้งยาว -->
+              <path d="M120 38 C142 44, 168 64, 186 94 C176 92, 168 94, 162 101 C152 78, 136 56, 115 42 Z" fill="#f472b6" stroke="#8b5cf6" stroke-width="3" stroke-linejoin="round"/>
 
-              <!-- หางโบว์ด้านขวา พลิ้วโค้งลงด้านข้าง -->
-              <path d="M118 68 C136 76, 158 94, 172 118 L163 121 L168 130 C152 112, 134 92, 114 74 Z" fill="#f472b6" stroke="#8b5cf6" stroke-width="3" stroke-linejoin="round"/>
+              <!-- แถบสีเหลืองตรงคอโหลที่ผูกโบว์ -->
+              <path d="M58 22 C88 28, 132 28, 162 22 L164 36 C132 42, 88 42, 56 36 Z" fill="#fde68a" stroke="#8b5cf6" stroke-width="3.5" stroke-linejoin="round"/>
 
-              <!-- ปีกโบว์ซ้ายใหญ่ฟู -->
-              <path d="M101 60 C78 38, 44 42, 46 66 C48 84, 80 80, 102 67 Z" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3.2" stroke-linejoin="round"/>
-              <!-- รอยจีบปีกซ้าย -->
-              <path d="M92 61 C76 52, 60 54, 55 64" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- ปีกโบว์ซ้ายใหญ่ฟูพริ้ว -->
+              <path d="M99 30 C72 2, 26 8, 30 38 C34 62, 74 56, 100 38 Z" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M88 30 C68 16, 46 18, 40 32" stroke="#8b5cf6" stroke-width="2.4" stroke-linecap="round"/>
 
-              <!-- ปีกโบว์ขวาใหญ่ฟู -->
-              <path d="M119 60 C142 38, 176 42, 174 66 C172 84, 140 80, 118 67 Z" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3.2" stroke-linejoin="round"/>
-              <!-- รอยจีบปีกขวา -->
-              <path d="M128 61 C144 52, 160 54, 165 64" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- ปีกโบว์ขวาใหญ่ฟูพริ้ว -->
+              <path d="M121 30 C148 2, 194 8, 190 38 C186 62, 146 56, 120 38 Z" fill="#fbcfe8" stroke="#8b5cf6" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M132 30 C152 16, 174 18, 180 32" stroke="#8b5cf6" stroke-width="2.4" stroke-linecap="round"/>
 
-              <!-- ปมกลางโบว์ -->
-              <rect x="99" y="54" width="22" height="19" rx="8" fill="#f472b6" stroke="#8b5cf6" stroke-width="3.2"/>
+              <!-- ปมกลางโบว์ตรงเส้นเหลือง -->
+              <rect x="97" y="21" width="26" height="22" rx="9" fill="#f472b6" stroke="#8b5cf6" stroke-width="3.5"/>
             </g>
 
             <!-- เงาแก้ว -->
