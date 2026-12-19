@@ -24,6 +24,7 @@
     "M0 -13 L3.8 -4.8 L12.8 -3.6 L6.2 2.6 L7.9 11.6 L0 7.2 L-7.9 11.6 L-6.2 2.6 L-12.8 -3.6 L-3.8 -4.8 Z";
 
   let allWishes = [];
+  let apiMeta = { starCount: 0, totalWishes: 0, jarQuota: TARGET_STARS, jarStarCount: 0 };
   let isLoading = false;
 
   function seededRandom(seed) {
@@ -48,7 +49,6 @@
       el.textContent = message;
     });
 
-    // กันกรณีข้อความ "กำลังโหลดจำนวนดาว..." ใน HTML ไม่ได้ใส่ id ไว้
     document.querySelectorAll("p, div, span, h2, h3").forEach((el) => {
       if (
         el.children.length === 0 &&
@@ -137,38 +137,30 @@
   function normalizeWishList(payload) {
     const raw = Array.isArray(payload)
       ? payload
-      : Array.isArray(payload?.data)
-      ? payload.data
       : Array.isArray(payload?.wishes)
       ? payload.wishes
-      : Array.isArray(payload?.rows)
-      ? payload.rows
+      : Array.isArray(payload?.data)
+      ? payload.data
       : [];
 
     return raw
       .map((item, idx) => {
-        if (Array.isArray(item)) {
-          return {
-            id: idx + 1,
-            name: item[1] || item[0] || "Anonymous",
-            message: item[2] || item[1] || "",
-            timestamp: item[0] || ""
-          };
-        }
+        const sender = String(item?.sender ?? item?.name ?? "Anonymous").trim();
+        const shortWish = String(item?.shortWish ?? "").trim();
+        const longWish = String(item?.longWish ?? item?.message ?? "").trim();
+        const timestamp = String(item?.timestamp ?? "").trim();
+
         return {
-          id: item.id ?? idx + 1,
-          name: item.name || item.nickname || item.sender || item["ชื่อ"] || "Anonymous",
-          message:
-            item.message ||
-            item.wish ||
-            item.text ||
-            item["คำอวยพร"] ||
-            item["ข้อความ"] ||
-            "",
-          timestamp: item.timestamp || item.date || item["ประทับเวลา"] || ""
+          id: item?.id ?? idx + 1,
+          sender: sender || "Anonymous",
+          shortWish,
+          longWish,
+          timestamp,
+          jarNumber: item?.jarNumber ?? null,
+          isInJarQuota: Boolean(item?.isInJarQuota)
         };
       })
-      .filter((w) => String(w.name || w.message).trim().length > 0);
+      .filter((w) => (w.shortWish || w.longWish || w.sender).length > 0);
   }
 
   function renderWishList(list) {
@@ -183,15 +175,20 @@
     }
 
     container.innerHTML = list
-      .map(
-        (w, i) => `
-          <article class="wish-card" style="--star-accent: ${STAR_COLORS[i % STAR_COLORS.length]}">
-            <div class="wish-name">${escapeHtml(w.name)}</div>
-            <p class="wish-message">${escapeHtml(w.message)}</p>
+      .map((w, i) => {
+        const accent = STAR_COLORS[i % STAR_COLORS.length];
+        return `
+          <article class="wish-card" style="--star-accent: ${accent}">
+            <div class="wish-header">
+              <span class="wish-name">${escapeHtml(w.sender)}</span>
+              ${w.jarNumber ? `<span class="wish-jar-badge">โหล #${escapeHtml(w.jarNumber)}</span>` : ""}
+            </div>
+            ${w.shortWish ? `<p class="wish-short">✨ ${escapeHtml(w.shortWish)}</p>` : ""}
+            ${w.longWish ? `<p class="wish-message">${escapeHtml(w.longWish)}</p>` : ""}
             ${w.timestamp ? `<time class="wish-time">${escapeHtml(w.timestamp)}</time>` : ""}
           </article>
-        `
-      )
+        `;
+      })
       .join("");
   }
 
@@ -208,8 +205,9 @@
 
     const filtered = allWishes.filter(
       (w) =>
-        String(w.name).toLowerCase().includes(q) ||
-        String(w.message).toLowerCase().includes(q)
+        w.sender.toLowerCase().includes(q) ||
+        w.shortWish.toLowerCase().includes(q) ||
+        w.longWish.toLowerCase().includes(q)
     );
     renderWishList(filtered);
   }
@@ -221,7 +219,7 @@
     setStatusText("กำลังโหลดจำนวนดาว... / Loading star count...");
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
       const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
@@ -235,10 +233,18 @@
       allWishes = normalizeWishList(data);
       window.wishes = allWishes;
 
-      renderJarStars(allWishes.length);
+      apiMeta = {
+        starCount: Number(data?.starCount ?? allWishes.length) || 0,
+        totalWishes: Number(data?.totalWishes ?? allWishes.length) || 0,
+        jarQuota: Number(data?.jarQuota ?? TARGET_STARS) || TARGET_STARS,
+        jarStarCount: Number(data?.jarStarCount ?? allWishes.length) || 0
+      };
+
+      const displayCount = apiMeta.totalWishes || apiMeta.starCount || allWishes.length;
+      renderJarStars(displayCount);
       applySearchFilter();
       setStatusText(
-        `พับแล้ว ${allWishes.length.toLocaleString()} / ${TARGET_STARS.toLocaleString()} ดวง`
+        `พับแล้ว ${displayCount.toLocaleString()} ดวง (เป้า ${TARGET_STARS.toLocaleString()} ดวง)`
       );
     } catch (err) {
       console.error("Failed to load wishes:", err);
