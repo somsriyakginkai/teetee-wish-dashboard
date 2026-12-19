@@ -1,336 +1,450 @@
-(() => {
-  const APPS_SCRIPT_URL =
-    "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
+const MAX_JAR_STARS = 999;
 
-  const TARGET_STARS = 609;
-  const MAX_RENDERED_STARS = 110;
+const landingScreenEl = document.getElementById("landing-screen");
+const boardScreenEl = document.getElementById("board-screen");
+const openJarBtn = document.getElementById("open-jar-btn");
+const backToJarBtn = document.getElementById("back-to-jar-btn");
 
-  const STAR_COLORS = [
-    "#f9a8d4",
-    "#fde047",
-    "#c4b5fd",
-    "#93c5fd",
-    "#86efac",
-    "#fda4af",
-    "#fef08a",
-    "#a5b4fc",
-    "#fbcfe8",
-    "#bae6fd",
-    "#ddd6fe",
-    "#fed7aa"
+const starCounterEl = document.getElementById("star-counter");
+const jarInfoEl = document.getElementById("jar-info");
+const statusMessageEl = document.getElementById("status-message");
+const wishListEl = document.getElementById("wish-list");
+const musicToggleBtn = document.getElementById("music-toggle-btn");
+const refreshBtn = document.getElementById("refresh-btn");
+const searchInputEl = document.getElementById("search-input");
+const clearSearchBtn = document.getElementById("clear-search-btn");
+const searchResultInfoEl = document.getElementById("search-result-info");
+const bgmAudio = document.getElementById("bgm-audio") || new Audio("./bgm.mp3");
+
+let allWishBoxes = [];
+
+if (bgmAudio) {
+  if (!bgmAudio.getAttribute("src")) {
+    bgmAudio.src = "./bgm.mp3";
+  }
+  bgmAudio.loop = true;
+}
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function isMeaninglessWish(text) {
+  const trimmed = String(text ?? "").trim();
+  if (!trimmed) return true;
+
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.includes("ปิดรับการพับดาวใส่โหลแล้ว") ||
+    lower.includes("star jar quota is full")
+  ) {
+    return true;
+  }
+
+  const ignoredExact = new Set([
+    "-",
+    "--",
+    "---",
+    "—",
+    "–",
+    ".",
+    "..",
+    "...",
+    "~",
+    "~~",
+    "?",
+    "??",
+    "/",
+    "\\",
+    "x",
+    "ไม่มี",
+    "ไม่เอา",
+    "งด",
+    "ตัวเลือก 1",
+    "ตัวเลือกที่ 1",
+    "option 1"
+  ]);
+
+  if (ignoredExact.has(lower)) return true;
+
+  const hasLetterOrNumber = /[\p{L}\p{N}]/u.test(trimmed);
+  if (!hasLetterOrNumber && trimmed.length <= 4) {
+    return true;
+  }
+
+  return false;
+}
+
+function cleanWishText(text) {
+  const trimmed = String(text ?? "").trim();
+  return isMeaninglessWish(trimmed) ? "" : trimmed;
+}
+
+function getSenderName(item) {
+  return (
+    item.sender ??
+    item.name ??
+    item.from ??
+    item.nickname ??
+    item.ชื่อ ??
+    item.ผู้ส่ง ??
+    "ไม่ระบุชื่อ"
+  );
+}
+
+function spawnPastelBackgroundStars() {
+  if (document.querySelector(".pastel-star-field")) return;
+
+  const starField = document.createElement("div");
+  starField.className = "pastel-star-field";
+  starField.setAttribute("aria-hidden", "true");
+
+  const starConfigs = [
+    { top: "5%", left: "6%", size: 28, color: "#f9b8d4", rotate: -14, delay: "0s", opacity: 0.72 },
+    { top: "8%", left: "84%", size: 18, color: "#cbb4ff", rotate: 18, delay: "0.6s", opacity: 0.65 },
+    { top: "14%", left: "22%", size: 14, color: "#fff1c9", rotate: 10, delay: "1.1s", opacity: 0.75 },
+    { top: "19%", left: "92%", size: 34, color: "#ffe27a", rotate: -22, delay: "0.4s", opacity: 0.7 },
+    { top: "26%", left: "4%", size: 16, color: "#b6e3ff", rotate: 25, delay: "1.5s", opacity: 0.68 },
+    { top: "32%", left: "78%", size: 22, color: "#bcefd0", rotate: -10, delay: "0.9s", opacity: 0.68 },
+    { top: "39%", left: "14%", size: 32, color: "#f9b8d4", rotate: 15, delay: "1.8s", opacity: 0.68 },
+    { top: "45%", left: "89%", size: 15, color: "#cbb4ff", rotate: -18, delay: "0.3s", opacity: 0.64 },
+    { top: "52%", left: "7%", size: 24, color: "#fff1c9", rotate: -8, delay: "1.2s", opacity: 0.74 },
+    { top: "58%", left: "81%", size: 30, color: "#b6e3ff", rotate: 20, delay: "0.7s", opacity: 0.68 },
+    { top: "65%", left: "18%", size: 15, color: "#bcefd0", rotate: -24, delay: "1.6s", opacity: 0.66 },
+    { top: "72%", left: "91%", size: 26, color: "#ffe27a", rotate: 12, delay: "0.2s", opacity: 0.7 },
+    { top: "79%", left: "9%", size: 36, color: "#cbb4ff", rotate: -16, delay: "1.4s", opacity: 0.65 },
+    { top: "85%", left: "74%", size: 18, color: "#f9b8d4", rotate: 22, delay: "0.8s", opacity: 0.68 },
+    { top: "90%", left: "26%", size: 24, color: "#bcefd0", rotate: -12, delay: "1.3s", opacity: 0.66 },
+    { top: "94%", left: "86%", size: 20, color: "#fff1c9", rotate: 14, delay: "0.5s", opacity: 0.74 }
   ];
 
-  const STAR_PATH =
-    "M0 -13 L3.8 -4.8 L12.8 -3.6 L6.2 2.6 L7.9 11.6 L0 7.2 L-7.9 11.6 L-6.2 2.6 L-12.8 -3.6 L-3.8 -4.8 Z";
+  starField.innerHTML = starConfigs
+    .map(
+      (s) => `
+      <span
+        class="bg-pastel-star"
+        style="
+          top: ${s.top};
+          left: ${s.left};
+          width: ${s.size}px;
+          height: ${s.size}px;
+          color: ${s.color};
+          --star-rotate: ${s.rotate}deg;
+          --star-opacity: ${s.opacity};
+          animation-delay: ${s.delay};
+        "
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.4L14.85 8.45L21.5 9.35L16.65 14L17.85 20.6L12 17.45L6.15 20.6L7.35 14L2.5 9.35L9.15 8.45L12 2.4Z" />
+        </svg>
+      </span>
+    `
+    )
+    .join("");
 
-  let allWishes = [];
-  let isLoading = false;
+  document.body.prepend(starField);
+}
 
-  function seededRandom(seed) {
-    const x = Math.sin(seed) * 43758.5453;
-    return x - Math.floor(x);
+function resolveJarNumber(apiJarNumber, fallbackCountSoFar) {
+  if (typeof apiJarNumber === "number" && apiJarNumber >= 1 && apiJarNumber <= MAX_JAR_STARS) {
+    return apiJarNumber;
   }
-
-  function escapeHtml(text) {
-    return String(text ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  if (apiJarNumber === null || apiJarNumber === undefined) {
+    return null;
   }
+  return fallbackCountSoFar <= MAX_JAR_STARS ? fallbackCountSoFar : null;
+}
 
-  function getWishContainer() {
-    return document.querySelector(
-      "#wishes-grid, #wish-list, #wishes-container, #wishesList, #wishCards, #cards-container, [data-wish-list]"
-    );
-  }
+function expandToSingleWishBoxes(wishes) {
+  const rawBoxes = [];
+  let jarStarIndex = 0;
 
-  function getSearchInput() {
-    return document.querySelector(
-      "#search-input, #wish-search, #searchInput, input[type='search'], input[placeholder*='ค้นหา'], [data-wish-search]"
-    );
-  }
+  wishes.forEach((item) => {
+    const sender = getSenderName(item);
+    const shortText = cleanWishText(item.shortWish);
+    const longText = cleanWishText(item.longWish);
+    const hasShort = shortText.length > 0;
+    const hasLong = longText.length > 0;
 
-  function setStatusText(message) {
-    const targets = document.querySelectorAll(
-      "#star-status, #loading-text, #status-text, [data-star-status]"
-    );
-    targets.forEach((el) => {
-      el.textContent = message;
-    });
+    if (hasShort) {
+      jarStarIndex += 1;
+      const jarNum =
+        typeof item.jarNumber === "number"
+          ? (item.jarNumber <= MAX_JAR_STARS ? item.jarNumber : null)
+          : (item.jarNumber === null ? null : (jarStarIndex <= MAX_JAR_STARS ? jarStarIndex : null));
 
-    document.querySelectorAll("p, div, span, h2, h3").forEach((el) => {
-      if (
-        el.children.length === 0 &&
-        /กำลังโหลดจำนวนดาว|Loading star count|โหลดข้อมูลไม่สำเร็จ/i.test(el.textContent || "")
-      ) {
-        el.textContent = message;
-      }
-    });
-  }
-
-  function updateStarCounter(totalCount) {
-    const safeCount = Math.max(0, Number(totalCount) || 0);
-    const targets = document.querySelectorAll(
-      "[data-star-count], #star-count, #wish-count, .star-count-text"
-    );
-
-    targets.forEach((el) => {
-      if (el.dataset.starFormat === "ratio") {
-        el.textContent = `${safeCount.toLocaleString()} / ${TARGET_STARS.toLocaleString()}`;
-      } else {
-        el.textContent = safeCount.toLocaleString();
-      }
-    });
-
-    const progressEl = document.querySelector("#jar-progress, [data-jar-progress]");
-    if (progressEl) {
-      const pct = Math.min(100, (safeCount / TARGET_STARS) * 100);
-      progressEl.style.width = `${pct.toFixed(1)}%`;
-      progressEl.setAttribute("aria-valuenow", String(Math.round(pct)));
-    }
-  }
-
-  function renderJarStars(totalCount = 0) {
-    const starGroup = document.getElementById("jar-dynamic-stars");
-    const count = Math.max(0, Number(totalCount) || 0);
-
-    updateStarCounter(count);
-    if (!starGroup) return;
-
-    starGroup.innerHTML = "";
-
-    const fillRatio = Math.min(1, count / TARGET_STARS);
-    const starsToDraw =
-      count === 0
-        ? 0
-        : Math.max(
-            12,
-            Math.min(MAX_RENDERED_STARS, Math.round(fillRatio * MAX_RENDERED_STARS))
-          );
-
-    const bottomY = 234;
-    const topY = bottomY - fillRatio * 149;
-
-    for (let i = 0; i < starsToDraw; i++) {
-      const r1 = seededRandom(i * 12.9898 + 1.1);
-      const r2 = seededRandom(i * 78.233 + 2.7);
-      const r3 = seededRandom(i * 39.425 + 4.3);
-
-      const cx = 42 + r1 * 136;
-      const cy = topY + r2 * (bottomY - topY);
-      const scale = 0.72 + r3 * 0.56;
-      const rotate = (r1 - 0.5) * 65;
-      const color = STAR_COLORS[i % STAR_COLORS.length];
-
-      const star = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      star.setAttribute("d", STAR_PATH);
-      star.setAttribute("fill", color);
-      star.setAttribute("stroke", "#8b5cf6");
-      star.setAttribute("stroke-width", "1.4");
-      star.setAttribute("stroke-linejoin", "round");
-      star.setAttribute("stroke-opacity", "0.65");
-      star.setAttribute(
-        "transform",
-        `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rotate.toFixed(1)}) scale(${scale.toFixed(2)})`
-      );
-
-      starGroup.appendChild(star);
-    }
-
-    const jarBtn = document.getElementById("open-jar-btn");
-    if (jarBtn) {
-      jarBtn.classList.toggle("is-jar-full", count >= TARGET_STARS);
-    }
-  }
-
-  function normalizeWishList(payload) {
-    const raw = Array.isArray(payload)
-      ? payload
-      : Array.isArray(payload?.wishes)
-      ? payload.wishes
-      : Array.isArray(payload?.data)
-      ? payload.data
-      : [];
-
-    return raw
-      .map((item, idx) => {
-        const sender = String(item?.sender ?? item?.name ?? "Anonymous").trim();
-        const shortWish = String(item?.shortWish ?? "").trim();
-        const longWish = String(item?.longWish ?? item?.message ?? "").trim();
-        const timestamp = String(item?.timestamp ?? "").trim();
-
-        return {
-          id: item?.id ?? idx + 1,
-          sender: sender || "Anonymous",
-          shortWish,
-          longWish,
-          timestamp,
-          jarNumber: item?.jarNumber ?? null
-        };
-      })
-      .filter((w) => (w.shortWish || w.longWish || w.sender).length > 0);
-  }
-
-  function renderWishList(list) {
-    let container = getWishContainer();
-
-    // กันกรณีหน้า HTML ไม่มี id ของกล่องใส่การ์ดเลย -> สร้างต่อท้ายช่องค้นหาให้เอง
-    if (!container) {
-      const searchEl = getSearchInput();
-      const anchor = searchEl?.closest("div, section, form") || document.body;
-      container = document.createElement("div");
-      container.id = "wishes-grid";
-      container.style.cssText =
-        "display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;max-width:1000px;margin:20px auto;padding:0 16px;";
-      anchor.insertAdjacentElement("afterend", container);
-    }
-
-    if (!list.length) {
-      container.innerHTML = `<p class="empty-state" style="grid-column:1/-1;text-align:center;">ยังไม่มีคำอวยพรที่ตรงกับคำค้นหา / No matching wishes yet.</p>`;
-      return;
-    }
-
-    container.innerHTML = list
-      .map((w, i) => {
-        const accent = STAR_COLORS[i % STAR_COLORS.length];
-        return `
-          <article class="wish-card" style="background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(109,40,217,0.08);border-top:4px solid ${accent};">
-            <div class="wish-header" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-              <strong class="wish-name" style="color:#4c1d95;">${escapeHtml(w.sender)}</strong>
-              ${w.jarNumber ? `<span class="wish-jar-badge" style="font-size:12px;color:#7c3aed;">โหล #${escapeHtml(w.jarNumber)}</span>` : ""}
-            </div>
-            ${w.shortWish ? `<p class="wish-short" style="margin:0 0 8px;font-weight:600;color:#1f2937;">✨ ${escapeHtml(w.shortWish)}</p>` : ""}
-            ${w.longWish ? `<p class="wish-message" style="margin:0 0 8px;color:#374151;white-space:pre-line;line-height:1.55;">${escapeHtml(w.longWish)}</p>` : ""}
-            ${w.timestamp ? `<time class="wish-time" style="display:block;font-size:11px;color:#6b7280;">${escapeHtml(w.timestamp)}</time>` : ""}
-          </article>
-        `;
-      })
-      .join("");
-  }
-
-  function applySearchFilter() {
-    const input = getSearchInput();
-    const q = (input?.value || "").trim().toLowerCase();
-
-    if (!q) {
-      renderWishList(allWishes);
-      return;
-    }
-
-    const filtered = allWishes.filter(
-      (w) =>
-        w.sender.toLowerCase().includes(q) ||
-        w.shortWish.toLowerCase().includes(q) ||
-        w.longWish.toLowerCase().includes(q)
-    );
-    renderWishList(filtered);
-  }
-
-  function fetchViaJsonp(url, timeoutMs = 15000) {
-    return new Promise((resolve, reject) => {
-      const cbName = `__wishJsonpCb_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
-      const script = document.createElement("script");
-      const sep = url.includes("?") ? "&" : "?";
-
-      const cleanup = () => {
-        clearTimeout(timer);
-        delete window[cbName];
-        script.remove();
-      };
-
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error("JSONP timeout"));
-      }, timeoutMs);
-
-      window[cbName] = (data) => {
-        cleanup();
-        resolve(data);
-      };
-
-      script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
-      script.onerror = () => {
-        cleanup();
-        reject(new Error("JSONP script error"));
-      };
-      document.body.appendChild(script);
-    });
-  }
-
-  async function fetchWishPayload() {
-    const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-    try {
-      const res = await fetch(`${APPS_SCRIPT_URL}${sep}_t=${Date.now()}`, {
-        signal: controller.signal,
-        cache: "no-store"
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (_) {
-      return await fetchViaJsonp(APPS_SCRIPT_URL, 15000);
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }
-
-  async function loadWishes() {
-    if (isLoading) return;
-    isLoading = true;
-
-    setStatusText("กำลังโหลดจำนวนดาว... / Loading star count...");
-
-    try {
-      const data = await fetchWishPayload();
-      allWishes = normalizeWishList(data);
-      window.wishes = allWishes;
-
-      const displayCount =
-        Number(data?.totalWishes ?? data?.starCount ?? allWishes.length) || 0;
-
-      renderJarStars(displayCount);
-      applySearchFilter();
-      setStatusText(
-        `พับแล้ว ${displayCount.toLocaleString()} ดวง (เป้า ${TARGET_STARS.toLocaleString()} ดวง)`
-      );
-    } catch (err) {
-      console.error("Failed to load wishes:", err);
-      renderJarStars(allWishes.length);
-      renderWishList(allWishes);
-      setStatusText("โหลดข้อมูลไม่สำเร็จ ลองกดรีเฟรชอีกครั้งนะ / Failed to load");
-    } finally {
-      isLoading = false;
-    }
-  }
-
-  function bindEvents() {
-    const searchInput = getSearchInput();
-    if (searchInput) {
-      searchInput.addEventListener("input", applySearchFilter);
-    }
-
-    const refreshBtn = document.querySelector(
-      "#refresh-btn, [data-refresh-wishes], button[aria-label*='Refresh' i]"
-    );
-    if (refreshBtn) {
-      refreshBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        loadWishes();
+      rawBoxes.push({
+        sender,
+        text: shortText,
+        jarNumber: jarNum
       });
     }
-  }
 
-  window.TARGET_STARS = TARGET_STARS;
-  window.renderJarStars = renderJarStars;
-  window.reloadWishes = loadWishes;
+    if (hasLong) {
+      let longJarNum = null;
+      if (!hasShort && item.isInJarQuota) {
+        jarStarIndex += 1;
+        longJarNum = resolveJarNumber(item.jarNumber, jarStarIndex);
+      }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    bindEvents();
-    renderJarStars(0);
-    loadWishes();
+      rawBoxes.push({
+        sender,
+        text: longText,
+        jarNumber: longJarNum
+      });
+    }
+
+    if (!hasShort && !hasLong) {
+      const fallbackRaw =
+        item.wish ??
+        item.message ??
+        item.text ??
+        item.note ??
+        item.content ??
+        item.คำอวยพร ??
+        "";
+      const fallbackText = cleanWishText(fallbackRaw);
+
+      if (fallbackText.length > 0) {
+        let fbJarNum = null;
+        if (item.isInJarQuota) {
+          jarStarIndex += 1;
+          fbJarNum = resolveJarNumber(item.jarNumber, jarStarIndex);
+        }
+
+        rawBoxes.push({
+          sender,
+          text: fallbackText,
+          jarNumber: fbJarNum
+        });
+      }
+    }
   });
-})();
+
+  return rawBoxes.map((box, index) => {
+    const wishNumber = index + 1;
+    const tag = box.jarNumber
+      ? `ดวงดาวคำอวยพรดวงที่ ${wishNumber} · ดวงดาวในโหล ดวงที่ ${box.jarNumber}`
+      : `ดวงดาวคำอวยพรดวงที่ ${wishNumber}`;
+
+    return {
+      sender: box.sender,
+      text: box.text,
+      tag,
+      wishNumber
+    };
+  });
+}
+
+function renderWishCards(boxes) {
+  if (!wishListEl) return;
+
+  if (boxes.length === 0) {
+    const query = searchInputEl ? searchInputEl.value.trim() : "";
+    wishListEl.innerHTML = query
+      ? `<div class="wish-card pastel-card-0 empty-card">ไม่พบคำอวยพรที่ตรงกับ "${escapeHtml(query)}" ลองเช็กการสะกดอีกทีนะ ✨</div>`
+      : `<div class="wish-card pastel-card-0 empty-card">ยังไม่มีคำอวยพรในตอนนี้ รอคนแรกมาพับดาวให้ตี๋ตี๋นะ ✨</div>`;
+    return;
+  }
+
+  wishListEl.innerHTML = boxes
+    .map((box) => {
+      const colorClass = `pastel-card-${(box.wishNumber - 1) % 5}`;
+      const senderEsc = escapeHtml(box.sender);
+      const textEsc = escapeHtml(box.text).replaceAll("\n", "<br>");
+      const tagEsc = escapeHtml(box.tag);
+
+      return `
+        <article class="wish-card ${colorClass}">
+          <div class="wish-top">
+            <span class="wish-sender">🌟 ${senderEsc}</span>
+            <span class="wish-badge">${tagEsc}</span>
+          </div>
+          <p class="wish-text">${textEsc}</p>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function applySearchFilter() {
+  const query = searchInputEl ? searchInputEl.value.trim().toLowerCase() : "";
+
+  if (clearSearchBtn) {
+    clearSearchBtn.classList.toggle("is-hidden", query.length === 0);
+  }
+
+  if (!query) {
+    if (searchResultInfoEl) searchResultInfoEl.textContent = "";
+    renderWishCards(allWishBoxes);
+    return;
+  }
+
+  const filtered = allWishBoxes.filter(
+    (box) =>
+      box.sender.toLowerCase().includes(query) ||
+      box.text.toLowerCase().includes(query) ||
+      String(box.wishNumber) === query
+  );
+
+  if (searchResultInfoEl) {
+    searchResultInfoEl.textContent = `พบ ${filtered.length} ดวงดาวที่ตรงกับ "${searchInputEl.value.trim()}"`;
+  }
+
+  renderWishCards(filtered);
+}
+
+function renderDashboard(data) {
+  const wishes = Array.isArray(data.wishes)
+    ? data.wishes
+    : Array.isArray(data.data)
+    ? data.data
+    : [];
+
+  allWishBoxes = expandToSingleWishBoxes(wishes);
+  const totalWishStars = allWishBoxes.length;
+
+  if (starCounterEl) {
+    starCounterEl.textContent = `ดวงดาวคำอวยพรทั้งหมด ${totalWishStars} ดวง`;
+  }
+
+  if (jarInfoEl) {
+    const jarQuota =
+      typeof data.jarQuota === "number" && data.jarQuota > 0
+        ? Math.min(data.jarQuota, MAX_JAR_STARS)
+        : MAX_JAR_STARS;
+    const rawJarCount =
+      typeof data.jarStarCount === "number"
+        ? data.jarStarCount
+        : allWishBoxes.filter((b) => b.tag.includes("ดวงดาวในโหล")).length;
+    const jarCount = Math.min(rawJarCount, jarQuota);
+
+    jarInfoEl.textContent = `จำนวนดาวในโหล ${jarCount} / ${jarQuota} ดวง`;
+  }
+
+  if (statusMessageEl) {
+    statusMessageEl.textContent = "";
+  }
+
+  applySearchFilter();
+}
+
+async function loadWishes() {
+  if (starCounterEl) {
+    starCounterEl.textContent = "กำลังโหลดจำนวนดาว...";
+  }
+  if (statusMessageEl) {
+    statusMessageEl.textContent = "กำลังดึงคำอวยพรล่าสุด...";
+  }
+
+  try {
+    const res = await fetch(API_URL, { cache: "no-store" });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if (data && data.ok === false) {
+      throw new Error(data.error || "API returned ok: false");
+    }
+    renderDashboard(data);
+  } catch (err) {
+    console.error("Fetch error:", err);
+    if (starCounterEl) {
+      starCounterEl.textContent = "ดวงดาวคำอวยพรทั้งหมด 0 ดวง";
+    }
+    if (statusMessageEl) {
+      statusMessageEl.textContent = `ดึงข้อมูลไม่สำเร็จ (${err && err.message ? err.message : "Network/CORS error"})`;
+    }
+  }
+}
+
+function updateMusicButton(playing, errorText = "") {
+  if (musicToggleBtn) {
+    musicToggleBtn.textContent = playing ? "⏸ ปิดเพลง" : "🎵 เปิดเพลง";
+  }
+  if (statusMessageEl && errorText) {
+    statusMessageEl.textContent = errorText;
+  }
+}
+
+async function toggleMusic() {
+  if (!bgmAudio) return;
+  try {
+    if (bgmAudio.paused) {
+      await bgmAudio.play();
+      updateMusicButton(true);
+    } else {
+      bgmAudio.pause();
+      updateMusicButton(false);
+    }
+  } catch (err) {
+    console.error("Audio error:", err);
+    updateMusicButton(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
+  }
+}
+
+function openBoard() {
+  if (landingScreenEl) landingScreenEl.classList.add("is-hidden");
+  if (boardScreenEl) boardScreenEl.classList.remove("is-hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // พยายามเปิดเพลงอัตโนมัติทันทีที่ผู้ใช้กดโหลดาว
+  if (bgmAudio && bgmAudio.paused) {
+    bgmAudio.play()
+      .then(() => updateMusicButton(true))
+      .catch(() => updateMusicButton(false));
+  }
+}
+
+function backToJar() {
+  if (boardScreenEl) boardScreenEl.classList.add("is-hidden");
+  if (landingScreenEl) landingScreenEl.classList.remove("is-hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+if (openJarBtn) {
+  openJarBtn.addEventListener("click", openBoard);
+}
+
+if (backToJarBtn) {
+  backToJarBtn.addEventListener("click", backToJar);
+}
+
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", loadWishes);
+}
+
+if (musicToggleBtn) {
+  musicToggleBtn.addEventListener("click", toggleMusic);
+}
+
+if (searchInputEl) {
+  searchInputEl.addEventListener("input", applySearchFilter);
+}
+
+if (clearSearchBtn) {
+  clearSearchBtn.addEventListener("click", () => {
+    if (searchInputEl) {
+      searchInputEl.value = "";
+      searchInputEl.focus();
+    }
+    applySearchFilter();
+  });
+}
+
+if (bgmAudio) {
+  bgmAudio.addEventListener("play", () => updateMusicButton(true));
+  bgmAudio.addEventListener("pause", () => updateMusicButton(false));
+  bgmAudio.addEventListener("error", () => {
+    updateMusicButton(false, "เปิดเพลงไม่ได้ ลองเช็กไฟล์ bgm.mp3");
+  });
+}
+
+spawnPastelBackgroundStars();
+loadWishes();
