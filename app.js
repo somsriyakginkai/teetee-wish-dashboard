@@ -1,6 +1,6 @@
 (() => {
-  // ใส่ลิงก์ Web App ของ Google Apps Script ที่นี่ (ถ้าว่างไว้จะไม่ค้าง แต่จะไม่ดึงชีตจริง)
-  const APPS_SCRIPT_URL = window.APPS_SCRIPT_URL || "";
+  const APPS_SCRIPT_URL =
+    "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
 
   const TARGET_STARS = 609;
   const MAX_RENDERED_STARS = 110;
@@ -46,6 +46,16 @@
     );
     targets.forEach((el) => {
       el.textContent = message;
+    });
+
+    // กันกรณีข้อความ "กำลังโหลดจำนวนดาว..." ใน HTML ไม่ได้ใส่ id ไว้
+    document.querySelectorAll("p, div, span, h2, h3").forEach((el) => {
+      if (
+        el.children.length === 0 &&
+        /กำลังโหลดจำนวนดาว|Loading star count/i.test(el.textContent || "")
+      ) {
+        el.textContent = message;
+      }
     });
   }
 
@@ -209,19 +219,6 @@
     isLoading = true;
 
     setStatusText("กำลังโหลดจำนวนดาว... / Loading star count...");
-
-    if (!APPS_SCRIPT_URL) {
-      allWishes = Array.isArray(window.wishes) ? normalizeWishList(window.wishes) : [];
-      renderJarStars(allWishes.length);
-      renderWishList(allWishes);
-      setStatusText(
-        allWishes.length
-          ? `พับแล้ว ${allWishes.length.toLocaleString()} / ${TARGET_STARS.toLocaleString()} ดวง`
-          : "ยังไม่ได้ตั้งค่าลิงก์ Apps Script (APPS_SCRIPT_URL)"
-      );
-      isLoading = false;
-      return;
-    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 12000);
