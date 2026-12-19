@@ -1,4 +1,7 @@
 (() => {
+  // ใส่ลิงก์ Web App ของ Google Apps Script ที่นี่ (ถ้าว่างไว้จะไม่ค้าง แต่จะไม่ดึงชีตจริง)
+  const APPS_SCRIPT_URL = window.APPS_SCRIPT_URL || "";
+
   const TARGET_STARS = 609;
   const MAX_RENDERED_STARS = 110;
 
@@ -20,9 +23,30 @@
   const STAR_PATH =
     "M0 -13 L3.8 -4.8 L12.8 -3.6 L6.2 2.6 L7.9 11.6 L0 7.2 L-7.9 11.6 L-6.2 2.6 L-12.8 -3.6 L-3.8 -4.8 Z";
 
+  let allWishes = [];
+  let isLoading = false;
+
   function seededRandom(seed) {
     const x = Math.sin(seed) * 43758.5453;
     return x - Math.floor(x);
+  }
+
+  function escapeHtml(text) {
+    return String(text ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function setStatusText(message) {
+    const targets = document.querySelectorAll(
+      "#star-status, #loading-text, [data-star-status]"
+    );
+    targets.forEach((el) => {
+      el.textContent = message;
+    });
   }
 
   function updateStarCounter(totalCount) {
@@ -47,7 +71,7 @@
     }
   }
 
-  function renderJarStars(totalCount = TARGET_STARS) {
+  function renderJarStars(totalCount = 0) {
     const starGroup = document.getElementById("jar-dynamic-stars");
     const count = Math.max(0, Number(totalCount) || 0);
 
@@ -66,7 +90,7 @@
           );
 
     const bottomY = 234;
-    const topY = bottomY - fillRatio * 149; // 609 ดวง -> เต็มถึงแถว y=85
+    const topY = bottomY - fillRatio * 149;
 
     for (let i = 0; i < starsToDraw; i++) {
       const r1 = seededRandom(i * 12.9898 + 1.1);
@@ -100,13 +124,162 @@
     }
   }
 
+  function normalizeWishList(payload) {
+    const raw = Array.isArray(payload)
+      ? payload
+      : Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.wishes)
+      ? payload.wishes
+      : Array.isArray(payload?.rows)
+      ? payload.rows
+      : [];
+
+    return raw
+      .map((item, idx) => {
+        if (Array.isArray(item)) {
+          return {
+            id: idx + 1,
+            name: item[1] || item[0] || "Anonymous",
+            message: item[2] || item[1] || "",
+            timestamp: item[0] || ""
+          };
+        }
+        return {
+          id: item.id ?? idx + 1,
+          name: item.name || item.nickname || item.sender || item["ชื่อ"] || "Anonymous",
+          message:
+            item.message ||
+            item.wish ||
+            item.text ||
+            item["คำอวยพร"] ||
+            item["ข้อความ"] ||
+            "",
+          timestamp: item.timestamp || item.date || item["ประทับเวลา"] || ""
+        };
+      })
+      .filter((w) => String(w.name || w.message).trim().length > 0);
+  }
+
+  function renderWishList(list) {
+    const container = document.querySelector(
+      "#wishes-grid, #wish-list, #wishes-container, [data-wish-list]"
+    );
+    if (!container) return;
+
+    if (!list.length) {
+      container.innerHTML = `<p class="empty-state">ยังไม่มีคำอวยพรที่ตรงกับคำค้นหา / No matching wishes yet.</p>`;
+      return;
+    }
+
+    container.innerHTML = list
+      .map(
+        (w, i) => `
+          <article class="wish-card" style="--star-accent: ${STAR_COLORS[i % STAR_COLORS.length]}">
+            <div class="wish-name">${escapeHtml(w.name)}</div>
+            <p class="wish-message">${escapeHtml(w.message)}</p>
+            ${w.timestamp ? `<time class="wish-time">${escapeHtml(w.timestamp)}</time>` : ""}
+          </article>
+        `
+      )
+      .join("");
+  }
+
+  function applySearchFilter() {
+    const input = document.querySelector(
+      "#search-input, #wish-search, input[type='search'], [data-wish-search]"
+    );
+    const q = (input?.value || "").trim().toLowerCase();
+
+    if (!q) {
+      renderWishList(allWishes);
+      return;
+    }
+
+    const filtered = allWishes.filter(
+      (w) =>
+        String(w.name).toLowerCase().includes(q) ||
+        String(w.message).toLowerCase().includes(q)
+    );
+    renderWishList(filtered);
+  }
+
+  async function loadWishes() {
+    if (isLoading) return;
+    isLoading = true;
+
+    setStatusText("กำลังโหลดจำนวนดาว... / Loading star count...");
+
+    if (!APPS_SCRIPT_URL) {
+      allWishes = Array.isArray(window.wishes) ? normalizeWishList(window.wishes) : [];
+      renderJarStars(allWishes.length);
+      renderWishList(allWishes);
+      setStatusText(
+        allWishes.length
+          ? `พับแล้ว ${allWishes.length.toLocaleString()} / ${TARGET_STARS.toLocaleString()} ดวง`
+          : "ยังไม่ได้ตั้งค่าลิงก์ Apps Script (APPS_SCRIPT_URL)"
+      );
+      isLoading = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+      const res = await fetch(`${APPS_SCRIPT_URL}${sep}_t=${Date.now()}`, {
+        signal: controller.signal,
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const data = await res.json();
+      allWishes = normalizeWishList(data);
+      window.wishes = allWishes;
+
+      renderJarStars(allWishes.length);
+      applySearchFilter();
+      setStatusText(
+        `พับแล้ว ${allWishes.length.toLocaleString()} / ${TARGET_STARS.toLocaleString()} ดวง`
+      );
+    } catch (err) {
+      console.error("Failed to load wishes:", err);
+      renderJarStars(allWishes.length);
+      renderWishList(allWishes);
+      setStatusText("โหลดข้อมูลไม่สำเร็จ ลองกดรีเฟรชอีกครั้งนะ / Failed to load");
+    } finally {
+      clearTimeout(timeoutId);
+      isLoading = false;
+    }
+  }
+
+  function bindEvents() {
+    const searchInput = document.querySelector(
+      "#search-input, #wish-search, input[type='search'], [data-wish-search]"
+    );
+    if (searchInput) {
+      searchInput.addEventListener("input", applySearchFilter);
+    }
+
+    const refreshBtn = document.querySelector(
+      "#refresh-btn, [data-refresh-wishes], button[aria-label*='Refresh' i]"
+    );
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        loadWishes();
+      });
+    }
+  }
+
   window.TARGET_STARS = TARGET_STARS;
   window.renderJarStars = renderJarStars;
+  window.reloadWishes = loadWishes;
 
   document.addEventListener("DOMContentLoaded", () => {
-    const initialCount = Array.isArray(window.wishes)
-      ? window.wishes.length
-      : TARGET_STARS;
-    renderJarStars(initialCount);
+    bindEvents();
+    renderJarStars(0);
+    loadWishes();
   });
 })();
