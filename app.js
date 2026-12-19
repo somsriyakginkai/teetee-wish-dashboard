@@ -24,7 +24,6 @@
     "M0 -13 L3.8 -4.8 L12.8 -3.6 L6.2 2.6 L7.9 11.6 L0 7.2 L-7.9 11.6 L-6.2 2.6 L-12.8 -3.6 L-3.8 -4.8 Z";
 
   let allWishes = [];
-  let apiMeta = { starCount: 0, totalWishes: 0, jarQuota: TARGET_STARS, jarStarCount: 0 };
   let isLoading = false;
 
   function seededRandom(seed) {
@@ -41,9 +40,21 @@
       .replace(/'/g, "&#39;");
   }
 
+  function getWishContainer() {
+    return document.querySelector(
+      "#wishes-grid, #wish-list, #wishes-container, #wishesList, #wishCards, #cards-container, [data-wish-list]"
+    );
+  }
+
+  function getSearchInput() {
+    return document.querySelector(
+      "#search-input, #wish-search, #searchInput, input[type='search'], input[placeholder*='ค้นหา'], [data-wish-search]"
+    );
+  }
+
   function setStatusText(message) {
     const targets = document.querySelectorAll(
-      "#star-status, #loading-text, [data-star-status]"
+      "#star-status, #loading-text, #status-text, [data-star-status]"
     );
     targets.forEach((el) => {
       el.textContent = message;
@@ -52,7 +63,7 @@
     document.querySelectorAll("p, div, span, h2, h3").forEach((el) => {
       if (
         el.children.length === 0 &&
-        /กำลังโหลดจำนวนดาว|Loading star count/i.test(el.textContent || "")
+        /กำลังโหลดจำนวนดาว|Loading star count|โหลดข้อมูลไม่สำเร็จ/i.test(el.textContent || "")
       ) {
         el.textContent = message;
       }
@@ -156,21 +167,28 @@
           shortWish,
           longWish,
           timestamp,
-          jarNumber: item?.jarNumber ?? null,
-          isInJarQuota: Boolean(item?.isInJarQuota)
+          jarNumber: item?.jarNumber ?? null
         };
       })
       .filter((w) => (w.shortWish || w.longWish || w.sender).length > 0);
   }
 
   function renderWishList(list) {
-    const container = document.querySelector(
-      "#wishes-grid, #wish-list, #wishes-container, [data-wish-list]"
-    );
-    if (!container) return;
+    let container = getWishContainer();
+
+    // กันกรณีหน้า HTML ไม่มี id ของกล่องใส่การ์ดเลย -> สร้างต่อท้ายช่องค้นหาให้เอง
+    if (!container) {
+      const searchEl = getSearchInput();
+      const anchor = searchEl?.closest("div, section, form") || document.body;
+      container = document.createElement("div");
+      container.id = "wishes-grid";
+      container.style.cssText =
+        "display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;max-width:1000px;margin:20px auto;padding:0 16px;";
+      anchor.insertAdjacentElement("afterend", container);
+    }
 
     if (!list.length) {
-      container.innerHTML = `<p class="empty-state">ยังไม่มีคำอวยพรที่ตรงกับคำค้นหา / No matching wishes yet.</p>`;
+      container.innerHTML = `<p class="empty-state" style="grid-column:1/-1;text-align:center;">ยังไม่มีคำอวยพรที่ตรงกับคำค้นหา / No matching wishes yet.</p>`;
       return;
     }
 
@@ -178,14 +196,14 @@
       .map((w, i) => {
         const accent = STAR_COLORS[i % STAR_COLORS.length];
         return `
-          <article class="wish-card" style="--star-accent: ${accent}">
-            <div class="wish-header">
-              <span class="wish-name">${escapeHtml(w.sender)}</span>
-              ${w.jarNumber ? `<span class="wish-jar-badge">โหล #${escapeHtml(w.jarNumber)}</span>` : ""}
+          <article class="wish-card" style="background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 18px rgba(109,40,217,0.08);border-top:4px solid ${accent};">
+            <div class="wish-header" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
+              <strong class="wish-name" style="color:#4c1d95;">${escapeHtml(w.sender)}</strong>
+              ${w.jarNumber ? `<span class="wish-jar-badge" style="font-size:12px;color:#7c3aed;">โหล #${escapeHtml(w.jarNumber)}</span>` : ""}
             </div>
-            ${w.shortWish ? `<p class="wish-short">✨ ${escapeHtml(w.shortWish)}</p>` : ""}
-            ${w.longWish ? `<p class="wish-message">${escapeHtml(w.longWish)}</p>` : ""}
-            ${w.timestamp ? `<time class="wish-time">${escapeHtml(w.timestamp)}</time>` : ""}
+            ${w.shortWish ? `<p class="wish-short" style="margin:0 0 8px;font-weight:600;color:#1f2937;">✨ ${escapeHtml(w.shortWish)}</p>` : ""}
+            ${w.longWish ? `<p class="wish-message" style="margin:0 0 8px;color:#374151;white-space:pre-line;line-height:1.55;">${escapeHtml(w.longWish)}</p>` : ""}
+            ${w.timestamp ? `<time class="wish-time" style="display:block;font-size:11px;color:#6b7280;">${escapeHtml(w.timestamp)}</time>` : ""}
           </article>
         `;
       })
@@ -193,9 +211,7 @@
   }
 
   function applySearchFilter() {
-    const input = document.querySelector(
-      "#search-input, #wish-search, input[type='search'], [data-wish-search]"
-    );
+    const input = getSearchInput();
     const q = (input?.value || "").trim().toLowerCase();
 
     if (!q) {
@@ -212,35 +228,70 @@
     renderWishList(filtered);
   }
 
+  function fetchViaJsonp(url, timeoutMs = 15000) {
+    return new Promise((resolve, reject) => {
+      const cbName = `__wishJsonpCb_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      const script = document.createElement("script");
+      const sep = url.includes("?") ? "&" : "?";
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        delete window[cbName];
+        script.remove();
+      };
+
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("JSONP timeout"));
+      }, timeoutMs);
+
+      window[cbName] = (data) => {
+        cleanup();
+        resolve(data);
+      };
+
+      script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
+      script.onerror = () => {
+        cleanup();
+        reject(new Error("JSONP script error"));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  async function fetchWishPayload() {
+    const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const res = await fetch(`${APPS_SCRIPT_URL}${sep}_t=${Date.now()}`, {
+        signal: controller.signal,
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (_) {
+      return await fetchViaJsonp(APPS_SCRIPT_URL, 15000);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
   async function loadWishes() {
     if (isLoading) return;
     isLoading = true;
 
     setStatusText("กำลังโหลดจำนวนดาว... / Loading star count...");
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
     try {
-      const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
-      const res = await fetch(`${APPS_SCRIPT_URL}${sep}_t=${Date.now()}`, {
-        signal: controller.signal,
-        cache: "no-store"
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const data = await res.json();
+      const data = await fetchWishPayload();
       allWishes = normalizeWishList(data);
       window.wishes = allWishes;
 
-      apiMeta = {
-        starCount: Number(data?.starCount ?? allWishes.length) || 0,
-        totalWishes: Number(data?.totalWishes ?? allWishes.length) || 0,
-        jarQuota: Number(data?.jarQuota ?? TARGET_STARS) || TARGET_STARS,
-        jarStarCount: Number(data?.jarStarCount ?? allWishes.length) || 0
-      };
+      const displayCount =
+        Number(data?.totalWishes ?? data?.starCount ?? allWishes.length) || 0;
 
-      const displayCount = apiMeta.totalWishes || apiMeta.starCount || allWishes.length;
       renderJarStars(displayCount);
       applySearchFilter();
       setStatusText(
@@ -252,15 +303,12 @@
       renderWishList(allWishes);
       setStatusText("โหลดข้อมูลไม่สำเร็จ ลองกดรีเฟรชอีกครั้งนะ / Failed to load");
     } finally {
-      clearTimeout(timeoutId);
       isLoading = false;
     }
   }
 
   function bindEvents() {
-    const searchInput = document.querySelector(
-      "#search-input, #wish-search, input[type='search'], [data-wish-search]"
-    );
+    const searchInput = getSearchInput();
     if (searchInput) {
       searchInput.addEventListener("input", applySearchFilter);
     }
