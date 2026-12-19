@@ -1,5 +1,5 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbwrxIODvvTcQq6R14S-cKQshadRNJj02oyZrv_oqg9h5m0c2lB2Ce7lecrlGn-IfT65kg/exec";
-const MAX_JAR_STARS = 999;
+const MAX_JAR_STARS = 609;
 
 const landingScreenEl = document.getElementById("landing-screen");
 const boardScreenEl = document.getElementById("board-screen");
@@ -315,10 +315,7 @@ function renderDashboard(data) {
   }
 
   if (jarInfoEl) {
-    const jarQuota =
-      typeof data.jarQuota === "number" && data.jarQuota > 0
-        ? Math.min(data.jarQuota, MAX_JAR_STARS)
-        : MAX_JAR_STARS;
+    const jarQuota = MAX_JAR_STARS;
     const rawJarCount =
       typeof data.jarStarCount === "number"
         ? data.jarStarCount
